@@ -1,192 +1,183 @@
-# Exploria V2 – Smart Tourism & Adventure Platform
+# Exploria — Editorial Travel & Adventure Platform
 
-> **Tagline:** *"Explore More. Travel Smarter."*
+> **Explore Deeper, Travel Smarter.**
 
-Exploria V2 is a commercial-grade, full-stack smart tourism and adventure platform built to modernize travel discovery, AI itinerary generation, real-time climate monitoring, interactive map navigation, guide matching, travel inquiries, notifications, and tour bookings.
-
----
-
-## 🌟 Exploria V2 Key Features
-
-1. **🤖 AI Travel Planner (`/travel-planner`)**
-   - Personal itinerary generator powered by Google Gemini AI with a deterministic fallback engine.
-   - Tailors day-by-day morning/afternoon/evening schedules, budget breakdowns, activities, weather advice, and local guide recommendations based on travel style (Adventure, Family, Couple, Solo, Luxury, Cultural) and budget.
-
-2. **🗺️ Interactive OpenStreetMap Navigation (Leaflet)**
-   - Interactive maps embedded across destination discovery and detail pages using Leaflet & OpenStreetMap.
-   - View destination geographical pins, popups with photos, and budget estimations without paid map dependencies.
-
-3. **☀️ Advanced Weather Radar & 5-Day Forecast**
-   - Live weather monitoring with OpenWeatherMap API integration and fallback weather data.
-   - Features 5-day climate forecasts, wind speed, humidity, visibility, and smart travel recommendations (e.g., *"Good day for outdoor activities"*).
-
-4. **⚡ Smart Guide Matching Engine V2**
-   - Intelligent guide matching algorithm that calculates actual match percentages (e.g., `92% Match`) based on destination, activity specializations, budget, language, and traveler ratings.
-
-5. **🔔 Real-Time Notification Center**
-   - Database-backed notification engine with an interactive navbar notification bell and unread counter badge.
-   - Automatically notifies travelers on booking confirmations, trip status changes, guide approvals, and inquiry updates.
-
-6. **🧳 My Trips Portal (`/my-trips`)**
-   - Dedicated trip dashboard tracking active, upcoming, completed, and cancelled bookings with unique reference codes (`BK-XXXXXXXX`), total cost calculation, and guide assignment.
-
-7. **🌄 Smart Destination & Adventure Discovery**
-   - Filter destinations and adventure packages by search keywords, category, max budget, difficulty level, and best seasons.
-   - Seamless toggle between Grid View and Interactive Map View.
-
-8. **💬 AI Tourism Assistant Chatbot**
-   - Persistent floating chatbot with quick action buttons ("Plan My Trip", "Find Destinations", "Check Weather", "Find Guides").
-
-9. **🛡️ Role-Based Authentication & Dashboards**
-   - **USER:** Personal profile, My Trips portal, saved favorite packages & destinations, inquiry tracking.
-   - **GUIDE:** Guide profile setup, availability toggling (`AVAILABLE` / `BUSY` / `UNAVAILABLE`), location rates, assigned trips.
-   - **ADMIN:** Commercial analytics dashboard, total revenue KPIs, bookings over time, popular destinations, full CRUD management for all entities.
+Exploria is a full-stack editorial travel platform combining curated Indian adventure packages, live keyless weather intelligence, weighted local guide matching, booking management, and JWT Role-Based Access Control (RBAC).
 
 ---
 
-## 💻 Tech Stack
+## Key Features
 
-### Frontend
-- **Framework:** React 18 (Vite)
-- **Maps:** Leaflet & React-Leaflet (OpenStreetMap)
-- **Styling:** Tailwind CSS & Custom Design System
-- **Routing:** React Router v6
-- **Icons & UI:** Lucide React & Framer Motion
+- **Editorial Luxury-Travel Design System** — Warm Alabaster Sand (`#F8F6F1`), Deep Forest Pine (`#16302B`), Terracotta Sunset (`#D96B43`), and Soft Sage (`#E8EFEA`) palette paired with `Fraunces` display typography, `Plus Jakarta Sans` UI text, `lucide-react` icons, and `framer-motion` animations respecting `prefers-reduced-motion`.
+- **Full-Bleed Hero & Live Package Filtering** — Floating glass search bar filters curated packages and adventures by destination, travel date, and activity type. Clicking any package opens a slide-over **Itinerary Detail Drawer** with day-by-day plans, packing essentials, live weather suitability, matched guides, and booking checkout.
+- **Keyless Smart Weather Planner (Open-Meteo)** — Fetches live current conditions and 7-day forecasts via [Open-Meteo](https://open-meteo.com/) with zero API keys required. Includes quick-select chips (`Kerala`, `Goa`, `Mumbai`, `Delhi`, `Hyderabad`, `Manali`), WMO weather-code icons, packing advice, and honest seasonal fallback messaging when selected dates exceed the 7–16 day forecast window.
+- **Weighted Guide Matching & Inquiry Tracking** — Ranks approved local guides on destination familiarity (40 pts), activity specialization (30 pts), rating (20 pts), and budget fit (10 pts), displaying clear match-reason tags and issuing server-generated inquiry tracking IDs (`EXP-...`).
+- **Floating Travel Concierge Drawer** — Persistent bottom-right assistant connected to live package records with quick-reply chips (`Best adventure in Goa?`, `Weekend trip under ₹15k`, `What should I pack?`) and clickable package mini-cards.
+- **JWT RBAC & Admin Operations Dashboard** — Server-enforced role middleware (`USER`, `GUIDE`, `ADMIN`) protecting admin analytics, CRUD routes, booking status changes, and guide assignments. Self-registration is restricted to `USER` and `GUIDE` roles only.
+- **Saved Trips Wishlist (`/saved` & `/favorites`)** — Works for both guests (`localStorage`) and signed-in users (backend `/api/favorites`), with count badges in the navbar account menu and mobile bottom bar.
+- **Side-by-Side Trip Comparison** — Select up to 3 packages to compare photo, INR price, duration, best season, rating, difficulty, and highlights in a responsive modal.
+- **Print / Save Trip Plan as PDF** — Clean `@media print` trip sheets from both the Itinerary Drawer and Package Details page (`window.print()`).
+- **Interactive Packing Checklist** — Weather-aware clickable checkboxes persisted per destination in `localStorage` with progress tracking (`X of Y packed`) and reset.
+- **Safe Inquiry Tracking & Double-Booking Guard** — Public `GET /api/inquiries/track/:trackingId` exposes non-sensitive status progress only (no email, phone, name, or notes). Booking creation and guide assignments return HTTP `409 Conflict` when a guide already has a `CONFIRMED` trip on that date.
+- **Admin Bookings & CSV Export** — One-click status filter tabs with live counts, icon status pills, styled confirmation dialogs, and formula-safe `Export CSV` downloads for filtered bookings.
+- **Interactive Maps** — OpenStreetMap & Leaflet destination explorer with zero paid map dependencies, smoothly focusing markers when destination chips are clicked.
 
-### Backend
-- **Runtime:** Node.js (ES Modules)
-- **Framework:** Express.js REST API
-- **AI Integration:** Google Gemini AI API (`@google/genai`) with fallback engine
-- **Authentication:** JWT (JSON Web Tokens) & BCrypt password hashing
-- **Middleware:** CORS, Error Handler, Role-Based Access Control (RBAC)
-
-### Database
-- **Relational Schema:** Standard MySQL relational structure with Foreign Key constraints (`database/schema.sql`).
-- **Zero-Friction Fallback:** Built-in MySQL driver (`mysql2`) with automatic local SQLite database initialization if MySQL is offline (`database/exploria_local.db`).
+> **Currency note:** Seeded base amounts are stored as numeric USD equivalents in SQL and formatted cleanly in INR (`₹`) at display time (`1 USD = ₹83` rounded to nearest ₹100) via `client/src/utils/currency.js` so all backend calculations stay consistent.
 
 ---
 
-## 📂 Project Architecture
+## System Architecture
 
-```
-Tourism/
-├── client/                     # React + Vite Frontend
-│   ├── src/
-│   │   ├── components/         # Cards, Maps, NotificationBell, Navbar, Footer, ChatWidget
-│   │   ├── context/            # AuthContext, ToastContext, SavedContext
-│   │   ├── layouts/            # MainLayout, DashboardLayout
-│   │   ├── pages/              # Public (TravelPlanner, Destinations, Weather, Home), User (MyTrips, Favorites), Guide & Admin pages
-│   │   ├── services/           # REST API client services (travelPlannerService, notificationService, etc.)
-│   │   ├── App.jsx             # App Routing
-│   │   ├── main.jsx            # React Entry Point
-│   │   └── index.css           # Tailwind & Custom CSS
-├── server/                     # Express REST API Backend
-│   ├── src/
-│   │   ├── config/             # DB connector & Environment config
-│   │   ├── controllers/        # Auth, TravelPlanner, Notification, Destination, Package, Guide, Booking, Inquiry, Weather, Chat, Review, Stats
-│   │   ├── middleware/         # Auth JWT, RBAC & Error handlers
-│   │   ├── models/             # Schema & Seed data initializer
-│   │   ├── routes/             # REST Route definitions
-│   │   ├── services/           # TravelPlanner, Weather, Notification, Chatbot & Guide Matching algorithms
-│   │   └── server.js           # Main Express server entry point
-├── database/                   # Database Scripts
-│   ├── schema.sql              # Relational schema definition (with spatial lat/lng & notifications)
-│   └── seed.sql                # Seed data SQL script
-├── .env.example                # Environment variables template
-├── package.json                # Monorepo runner
-└── README.md                   # Exploria V2 Documentation
+```mermaid
+flowchart LR
+    Client["React + Vite Client\n(Tailwind, Framer Motion, Leaflet)"]
+    API["Express REST API\n(Node.js ES Modules)"]
+    Auth["JWT & RBAC Middleware\n(protect / optionalAuth / authorize)"]
+    DB["MySQL / SQLite Fallback\n(mysql2 + better-sqlite3)"]
+    Weather["Open-Meteo API\n(Geocoding + 7-Day Forecast)"]
+
+    Client -->|"HTTP / JSON + Bearer JWT"| API
+    API --> Auth
+    Auth --> API
+    API -->|"Parameterized Queries"| DB
+    API -->|"Keyless REST (CC BY 4.0)"| Weather
 ```
 
 ---
 
-## 🔑 Demo Credentials
+## Tech Stack
 
-| Role | Email | Password |
-|---|---|---|
-| **ADMIN** | `admin@exploria.com` | `password123` |
-| **GUIDE** | `aarav.guide@exploria.com` | `password123` |
-| **USER** | `maya.user@exploria.com` | `password123` |
+| Layer | Technology |
+|---|---|
+| Frontend | React 18, Vite 5, React Router v6, Tailwind CSS 3 |
+| Motion & Icons | Framer Motion (`prefers-reduced-motion` aware), Lucide React |
+| Typography | Google Fonts — `Fraunces` (editorial serif) & `Plus Jakarta Sans` (UI sans) |
+| Maps | Leaflet & React-Leaflet (OpenStreetMap) |
+| Backend | Node.js (ES Modules), Express 4 |
+| Security & Auth | JWT (`jsonwebtoken`), `bcryptjs`, server-side RBAC middleware |
+| Database | MySQL (`mysql2`) with automatic zero-config SQLite fallback (`better-sqlite3`) |
+| Weather | [Open-Meteo API](https://open-meteo.com/) (free non-commercial, keyless, CC BY 4.0) |
 
 ---
 
-## ⚡ Quick Start & Installation
+## API Routes Overview
 
-### 1. Prerequisites
-- Node.js (v18+ recommended)
-- npm (v9+ recommended)
+| Group | Method & Endpoint | Access | Description |
+|---|---|---|---|
+| Health | `GET /api/health` | Public | Server health check |
+| Auth | `POST /api/auth/register` | Public | Register `USER` or `GUIDE` (`ADMIN` blocked) |
+| Auth | `POST /api/auth/login` | Public | Authenticate & issue signed JWT |
+| Auth | `GET /api/auth/me` | Protected | Current user & optional guide profile |
+| Auth | `PUT /api/auth/profile` | Protected | Update profile details |
+| Destinations | `GET /api/destinations` / `GET /api/destinations/:id` | Public | List/search regions & related data |
+| Destinations | `POST/PUT/DELETE /api/destinations` | `ADMIN` | Manage destinations |
+| Packages | `GET /api/packages` / `GET /api/packages/:id` | Public | List/filter packages, itinerary & guides |
+| Packages | `POST/PUT/DELETE /api/packages` | `ADMIN` | Manage packages |
+| Adventures | `GET /api/adventures` / `GET /api/adventures/:id` | Public | Browse adventure activities |
+| Adventures | `POST/PUT/DELETE /api/adventures` | `ADMIN` | Manage adventures |
+| Guides | `GET /api/guides` / `GET /api/guides/:id` | Public | Browse verified local guides |
+| Guides | `POST /api/guides/match` | Public / Optional JWT | Weighted guide matching & match reasons |
+| Guides | `GET /api/guides/requests` / `PUT /api/guides/requests/:requestId` | `GUIDE` | Manage guide requests |
+| Guides | `PUT /api/guides/profile` | `GUIDE` / `ADMIN` | Update guide profile |
+| Inquiries | `POST /api/inquiries` | Public / Optional JWT | Create inquiry with tracking ID (`EXP-...`) |
+| Inquiries | `GET /api/inquiries/track/:trackingId` | Public | Safe non-sensitive tracking status only (no PII) |
+| Inquiries | `GET /api/inquiries/my` | Protected | Current user's inquiries |
+| Inquiries | `GET /api/inquiries/:id` | Protected (Owner / `ADMIN`) | View single inquiry |
+| Inquiries | `GET /api/inquiries` / `PUT/DELETE /api/inquiries/:id` | `ADMIN` | Manage all inquiries |
+| Bookings | `POST /api/bookings` / `GET /api/bookings/my` | Protected | Create demo booking & list own trips |
+| Bookings | `GET /api/bookings/guide` | `GUIDE` | List guide's assigned trips |
+| Bookings | `GET /api/bookings/admin` | `ADMIN` | List all bookings with guide join |
+| Bookings | `PUT /api/bookings/:id/status` | Protected (`ADMIN` full; `USER` cancel only) | Update status or assign guide |
+| Bookings | `PUT /api/bookings/:id/cancel` | Protected (Owner / `ADMIN`) | Cancel reservation |
+| Weather | `GET /api/weather?city={name}&date={YYYY-MM-DD}` | Public | Live Open-Meteo current + 7-day forecast |
+| Chat | `POST /api/chat` | Public | Travel concierge replies + package mini-cards |
+| Planner | `POST /api/travel-planner` | Public | Multi-day itinerary builder |
+| Reviews | `GET /api/reviews` / `POST /api/reviews` / `DELETE /api/reviews/:id` | Public GET / Protected write | Traveler reviews |
+| Favorites | `GET /api/favorites` / `POST /api/favorites/toggle` | Protected | Save/unsave packages |
+| Notifications | `GET /api/notifications` / `PUT /api/notifications/read-all` / `PUT /api/notifications/:id/read` | Protected | In-app notifications |
+| Admin Stats | `GET /api/stats/admin` | `ADMIN` | KPI metrics, top destinations & revenue |
+| Admin Users | `GET /api/users` / `PUT /api/users/:id/role` / `DELETE /api/users/:id` | `ADMIN` | User & role administration |
 
-### 2. Installation
-Clone the repository and run setup:
+---
 
+## Local Setup
+
+### 1. Install Dependencies
 ```bash
-# Install all dependencies across monorepo
 npm run setup
 ```
 
-### 3. Environment Setup
-Copy `.env.example` to `server/.env`:
+### 2. Configure Environment Variables
+Copy `.env.example` to `server/.env` and replace placeholder values (never commit `server/.env`):
 
 ```env
 PORT=5000
+NODE_ENV=development
 CLIENT_URL=http://localhost:5173
-JWT_SECRET=exploria_super_secret_jwt_key_2026_change_in_production
+JWT_SECRET=replace_with_a_strong_random_jwt_secret
 JWT_EXPIRES_IN=7d
+
+# Optional MySQL settings (automatically falls back to SQLite if MySQL is offline)
 DB_HOST=localhost
 DB_PORT=3306
-DB_USER=root
-DB_PASSWORD=rootpassword
+DB_USER=your_db_user
+DB_PASSWORD=your_db_password
 DB_NAME=exploria_db
-WEATHER_API_KEY=your_openweather_api_key
-GEMINI_API_KEY=your_google_gemini_api_key
+
+# Open-Meteo requires NO API key!
+AI_PROVIDER=faq
+AI_API_KEY=
 ```
 
-### 4. Running the Project Locally
-
-Run both frontend and backend concurrently in development mode:
-
+Generate a strong local `JWT_SECRET`:
 ```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+### 3. Seed Local Database (Optional)
+If running for the first time with SQLite fallback, tables and sample data initialize automatically on backend startup. To reset seeded account passwords for local testing:
+```bash
+npm run seed
+```
+Seeded local accounts defined in `server/src/models/seedData.js`:
+- **Admin:** `admin@exploria.com`
+- **Guide:** `aarav.guide@exploria.com`
+- **Traveler:** `maya.user@exploria.com`
+
+*(All seeded accounts use the local dev password set in `server/src/models/seed.js` — change or remove before deploying to any public environment.)*
+
+### 4. Run Development Servers
+```bash
+# Run both Express backend and Vite frontend together
 npm run dev
 ```
+Or individually:
+```bash
+# Terminal 1 — Backend API (http://localhost:5000)
+cd server && npm run dev
 
-- **Frontend Application:** [http://localhost:5173](http://localhost:5173)
-- **Backend API Server:** [http://localhost:5000](http://localhost:5000)
-- **API Health Check:** [http://localhost:5000/api/health](http://localhost:5000/api/health)
+# Terminal 2 — Frontend Client (http://localhost:5173)
+cd client && npm run dev
+```
 
----
-
-## 📡 Key REST API Endpoints
-
-### AI Travel Planner & Notifications V2
-- `POST /api/travel-planner` - Generate AI travel itinerary
-- `GET /api/notifications` - Fetch user notifications
-- `PUT /api/notifications/:id/read` - Mark notification as read
-
-### Auth
-- `POST /api/auth/register` - Create user or guide account
-- `POST /api/auth/login` - Authenticate and return JWT token
-- `GET /api/auth/me` - Fetch authenticated user profile
-
-### Core Travel APIs
-- `GET /api/destinations` - List destinations with search & budget filter
-- `GET /api/packages` - List tour packages with difficulty & sorting
-- `GET /api/adventures` - List thrill activities by category
-- `GET /api/guides` - List verified guides
-- `POST /api/guides/match` - Run guide matching algorithm
-
-### Inquiries, Weather & Chat
-- `POST /api/inquiries` - Submit travel inquiry (`EXP-XXXXXXXX`)
-- `GET /api/weather?city=...` - Fetch live weather & 5-day forecast
-- `POST /api/chat` - Interact with AI & FAQ chatbot
-
-### Bookings & Admin
-- `POST /api/bookings` - Create tour reservation (`BK-XXXXXXXX`) with auto-notification
-- `GET /api/stats/admin` - Fetch admin KPI metrics & analytics
+### 5. Production Frontend Build
+```bash
+npm run build
+```
 
 ---
 
-## 🛡️ Security & Production Quality Standards
-- Secrets and API keys stored exclusively in `.env` (excluded via `.gitignore`).
-- Password hashing powered by **bcryptjs**.
-- Role-based route authorization guards on both API middleware and React frontend layouts.
-- Zero fake/static placeholders; all views sync with relational backend APIs and SQLite database.
+## Screenshots
 
+Add your captured screenshots to `docs/screenshots/` and they will render automatically below:
+
+| Editorial Hero & Search | Live Weather Planner (Open-Meteo) | Admin Operations Dashboard |
+|---|---|---|
+| ![Exploria Hero](docs/screenshots/hero.png) | ![Exploria Weather Planner](docs/screenshots/weather.png) | ![Exploria Admin Dashboard](docs/screenshots/admin.png) |
+
+---
+
+## Attribution & License
+
+- Weather data provided by **[Open-Meteo.com](https://open-meteo.com/)** (free non-commercial API, licensed under **[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)**).
+- Interactive maps powered by **OpenStreetMap** contributors & **Leaflet**.

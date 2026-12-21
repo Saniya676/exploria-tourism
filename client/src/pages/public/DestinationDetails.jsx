@@ -6,6 +6,8 @@ import PackageCard from '../../components/cards/PackageCard';
 import AdventureCard from '../../components/cards/AdventureCard';
 import GuideCard from '../../components/cards/GuideCard';
 import InteractiveMap from '../../components/common/InteractiveMap';
+import Breadcrumbs from '../../components/common/Breadcrumbs';
+import { formatINR } from '../../utils/currency';
 import { MapPin, Calendar, DollarSign, Star, Compass, ArrowLeft, Shield, Sparkles } from 'lucide-react';
 
 export default function DestinationDetails() {
@@ -60,10 +62,17 @@ export default function DestinationDetails() {
         <img src={dest.image_url} alt={dest.name} className="w-full h-full object-cover filter brightness-75" />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
 
-        <div className="absolute top-6 left-6 z-10">
-          <Link to="/destinations" className="px-4 py-2 bg-slate-900/80 hover:bg-slate-800 backdrop-blur-md rounded-full text-xs font-bold text-white flex items-center gap-2 border border-slate-700">
-            <ArrowLeft className="w-4 h-4" /> All Destinations
-          </Link>
+        <div className="absolute top-6 left-6 right-6 max-w-7xl mx-auto z-10">
+          <Breadcrumbs
+            dark
+            backTo="/destinations"
+            backLabel="All Destinations"
+            items={[
+              { label: 'Home', to: '/' },
+              { label: 'Destinations', to: '/destinations' },
+              { label: dest.name },
+            ]}
+          />
         </div>
 
         <div className="absolute bottom-8 left-6 right-6 max-w-7xl mx-auto flex flex-col md:flex-row md:items-end justify-between gap-6 z-10">
@@ -77,7 +86,7 @@ export default function DestinationDetails() {
               <span>•</span>
               <span className="flex items-center gap-1"><Calendar className="w-4 h-4 text-teal-400" /> Best: {dest.best_time}</span>
               <span>•</span>
-              <span className="flex items-center gap-1"><DollarSign className="w-4 h-4 text-emerald-400" /> Avg Budget: ${dest.estimated_budget}</span>
+              <span className="flex items-center gap-1">Avg Budget: {formatINR(dest.estimated_budget)}</span>
             </div>
           </div>
 

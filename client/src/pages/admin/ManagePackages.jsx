@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { formatINR } from '../../utils/currency';
 import { packageService, destinationService } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { Package, Plus, Trash2, Edit3 } from 'lucide-react';
 
 export default function ManagePackages() {
@@ -10,6 +12,7 @@ export default function ManagePackages() {
   const { showToast } = useToast();
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState({
     destination_id: 1,
@@ -88,13 +91,19 @@ export default function ManagePackages() {
   }
 
   async function handleDelete(id) {
-    if (!window.confirm('Delete package?')) return;
+    setPendingDeleteId(id);
+  }
+
+  async function confirmDelete() {
+    if (!pendingDeleteId) return;
     try {
-      await packageService.delete(id);
+      await packageService.delete(pendingDeleteId);
       showToast('Package deleted', 'info');
       await fetchData();
     } catch (err) {
       showToast(err.message || 'Delete failed', 'error');
+    } finally {
+      setPendingDeleteId(null);
     }
   }
 
@@ -102,18 +111,18 @@ export default function ManagePackages() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-black text-white">Manage Adventure Packages</h1>
-          <p className="text-xs text-slate-400 mt-1">Create, update, or remove tour package offerings.</p>
+          <h1 className="text-2xl font-serif font-semibold text-ink">Manage Adventure Packages</h1>
+          <p className="text-xs text-stone-muted mt-1">Create, update, or remove tour package offerings.</p>
         </div>
 
-        <button onClick={handleCreateOpen} className="px-4 py-2.5 bg-teal-500 hover:bg-teal-600 text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-1.5">
+        <button onClick={handleCreateOpen} className="px-4 py-2.5 bg-terracotta hover:bg-terracotta-hover text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-1.5">
           <Plus className="w-4 h-4" /> Add Package
         </button>
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs text-slate-300">
-          <thead className="bg-slate-800 text-slate-400 uppercase font-bold text-[10px]">
+        <table className="w-full text-left text-xs text-ink/80">
+          <thead className="bg-sand text-stone-muted uppercase font-bold text-[10px]">
             <tr>
               <th className="p-3">Title</th>
               <th className="p-3">Destination</th>
@@ -122,18 +131,18 @@ export default function ManagePackages() {
               <th className="p-3">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800">
+          <tbody className="divide-y divide-hairline">
             {packages.map((pkg) => (
-              <tr key={pkg.id} className="hover:bg-slate-800/50">
-                <td className="p-3 font-bold text-white flex items-center gap-3">
+              <tr key={pkg.id} className="hover:bg-sand">
+                <td className="p-3 font-semibold text-ink flex items-center gap-3">
                   <img src={pkg.cover_image} alt={pkg.title} className="w-9 h-9 rounded-xl object-cover" />
                   <span className="truncate max-w-xs">{pkg.title}</span>
                 </td>
                 <td className="p-3">{pkg.destination_name}</td>
                 <td className="p-3">{pkg.duration_days} Days</td>
-                <td className="p-3 font-bold text-emerald-400">${pkg.price}</td>
+                <td className="p-3 font-bold text-pine">{formatINR(pkg.price)}</td>
                 <td className="p-3 space-x-2">
-                  <button onClick={() => handleDelete(pkg.id)} className="p-1.5 bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-white rounded-lg">
+                  <button onClick={() => handleDelete(pkg.id)} className="p-1.5 bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-sand rounded-lg">
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </td>
@@ -144,29 +153,38 @@ export default function ManagePackages() {
       </div>
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 space-y-4 text-white">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="font-bold text-base text-teal-400">Add New Tour Package</h3>
+        <div className="fixed inset-0 z-50 bg-sand backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-sand border border-hairline rounded-3xl max-w-lg w-full p-6 space-y-4 text-ink">
+            <div className="flex items-center justify-between border-b border-hairline pb-3">
+              <h3 className="font-bold text-base text-pine">Add New Tour Package</h3>
               <button onClick={() => setModalOpen(false)}>✕</button>
             </div>
             <form onSubmit={handleSubmit} className="space-y-3 text-xs">
-              <input type="text" placeholder="Title" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full bg-slate-800 border border-slate-700 p-2.5 rounded-xl text-white" />
-              <select value={form.destination_id} onChange={(e) => setForm({ ...form, destination_id: e.target.value })} className="w-full bg-slate-800 border border-slate-700 p-2.5 rounded-xl text-white">
+              <input type="text" placeholder="Title" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full bg-sand border border-hairline p-2.5 rounded-xl text-ink" />
+              <select value={form.destination_id} onChange={(e) => setForm({ ...form, destination_id: e.target.value })} className="w-full bg-sand border border-hairline p-2.5 rounded-xl text-ink">
                 {destinations.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
               </select>
-              <textarea placeholder="Description" required rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full bg-slate-800 border border-slate-700 p-2.5 rounded-xl text-white" />
-              <input type="text" placeholder="Cover Image URL" required value={form.cover_image} onChange={(e) => setForm({ ...form, cover_image: e.target.value })} className="w-full bg-slate-800 border border-slate-700 p-2.5 rounded-xl text-white" />
+              <textarea placeholder="Description" required rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full bg-sand border border-hairline p-2.5 rounded-xl text-ink" />
+              <input type="text" placeholder="Cover Image URL" required value={form.cover_image} onChange={(e) => setForm({ ...form, cover_image: e.target.value })} className="w-full bg-sand border border-hairline p-2.5 rounded-xl text-ink" />
               <div className="grid grid-cols-2 gap-2">
-                <input type="number" placeholder="Price ($)" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="bg-slate-800 border border-slate-700 p-2.5 rounded-xl text-white" />
-                <input type="number" placeholder="Days" value={form.duration_days} onChange={(e) => setForm({ ...form, duration_days: e.target.value })} className="bg-slate-800 border border-slate-700 p-2.5 rounded-xl text-white" />
+                <input type="number" placeholder="Price ($)" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="bg-sand border border-hairline p-2.5 rounded-xl text-ink" />
+                <input type="number" placeholder="Days" value={form.duration_days} onChange={(e) => setForm({ ...form, duration_days: e.target.value })} className="bg-sand border border-hairline p-2.5 rounded-xl text-ink" />
               </div>
-              <input type="text" placeholder="Included Services (Comma separated)" value={form.included_services} onChange={(e) => setForm({ ...form, included_services: e.target.value })} className="w-full bg-slate-800 border border-slate-700 p-2.5 rounded-xl text-white" />
-              <button type="submit" className="w-full py-3 bg-teal-500 font-bold rounded-xl text-white">Create Package</button>
+              <input type="text" placeholder="Included Services (Comma separated)" value={form.included_services} onChange={(e) => setForm({ ...form, included_services: e.target.value })} className="w-full bg-sand border border-hairline p-2.5 rounded-xl text-ink" />
+              <button type="submit" className="w-full py-3 bg-terracotta font-bold rounded-xl text-white">Create Package</button>
             </form>
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={Boolean(pendingDeleteId)}
+        title="Delete this package?"
+        message="This package will be permanently removed from the catalog."
+        cancelLabel="Keep It"
+        confirmLabel="Yes, Delete"
+        onCancel={() => setPendingDeleteId(null)}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

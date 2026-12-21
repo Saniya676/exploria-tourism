@@ -6,7 +6,6 @@ async function seed() {
   await initDatabase();
   
   const defaultPassword = await bcrypt.hash('password123', 10);
-  console.log('[Seed] Generated default hashed password:', defaultPassword);
 
   // Update users table with standard BCrypt password hash for quick demo testing
   await query(`UPDATE users SET password = ?`, [defaultPassword]);

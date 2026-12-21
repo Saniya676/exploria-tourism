@@ -10,7 +10,7 @@ export default function TravelPlanner() {
     destination: 'Manali',
     days: 3,
     travelMonth: 'October',
-    budget: 600,
+    budget: 25000,
     travelersCount: 2,
     travelType: 'Adventure',
     interests: ['Mountains', 'Trekking', 'Photography'],
@@ -118,7 +118,7 @@ export default function TravelPlanner() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-slate-700 font-bold mb-1">Total Budget ($)</label>
+                <label className="block text-slate-700 font-bold mb-1">Total Budget (₹)</label>
                 <input
                   type="number"
                   value={form.budget}
@@ -217,17 +217,17 @@ export default function TravelPlanner() {
                   <div className="grid grid-cols-3 gap-3 pt-4 border-t border-slate-700/60 text-xs">
                     <div className="bg-slate-800/80 p-3 rounded-2xl text-center">
                       <span className="text-[10px] text-slate-400 block">Total Budget</span>
-                      <span className="font-extrabold text-teal-300">${planResult.estimatedBudgetBreakdown.totalBudget}</span>
+                      <span className="font-extrabold text-teal-300">₹{Number(planResult.estimatedBudgetBreakdown.totalBudget || 0).toLocaleString('en-IN')}</span>
                     </div>
 
                     <div className="bg-slate-800/80 p-3 rounded-2xl text-center">
                       <span className="text-[10px] text-slate-400 block">Per Person</span>
-                      <span className="font-extrabold text-white">${planResult.estimatedBudgetBreakdown.perPerson}</span>
+                      <span className="font-extrabold text-white">₹{Number(planResult.estimatedBudgetBreakdown.perPerson || 0).toLocaleString('en-IN')}</span>
                     </div>
 
                     <div className="bg-slate-800/80 p-3 rounded-2xl text-center">
                       <span className="text-[10px] text-slate-400 block">Activities</span>
-                      <span className="font-extrabold text-emerald-400">${planResult.estimatedBudgetBreakdown.activities}</span>
+                      <span className="font-extrabold text-emerald-400">₹{Number(planResult.estimatedBudgetBreakdown.activities || 0).toLocaleString('en-IN')}</span>
                     </div>
                   </div>
                 )}

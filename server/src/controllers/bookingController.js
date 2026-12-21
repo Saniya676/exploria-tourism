@@ -6,12 +6,49 @@ function generateBookingCode() {
   return `BK-${randomStr}${numStr}`;
 }
 
+function normalizeDateYMD(val) {
+  if (!val) return '';
+  if (val instanceof Date) {
+    return val.toISOString().slice(0, 10);
+  }
+  return String(val).trim().slice(0, 10);
+}
+
+const GUIDE_CONFLICT_MESSAGE = 'This guide is already booked on that date. Please pick another guide or date.';
+
+async function findGuideDateConflict(guideId, travelDateYMD, excludeBookingId = 0) {
+  if (!guideId || !travelDateYMD) return null;
+  return queryOne(
+    `SELECT id, booking_code, travel_date
+     FROM bookings
+     WHERE guide_id = ?
+       AND status = 'CONFIRMED'
+       AND id != ?
+       AND SUBSTR(travel_date, 1, 10) = ?
+     LIMIT 1`,
+    [Number(guideId), Number(excludeBookingId) || 0, travelDateYMD]
+  );
+}
+
 export async function createBooking(req, res, next) {
   try {
     const { package_id, guide_id, travel_date, travelers_count, special_notes } = req.body;
 
     if (!package_id || !travel_date) {
       return res.status(400).json({ success: false, message: 'Package and travel date are required' });
+    }
+
+    const normalizedDate = normalizeDateYMD(travel_date);
+    const assignedGuideId = guide_id ? Number(guide_id) : null;
+
+    if (assignedGuideId) {
+      const conflict = await findGuideDateConflict(assignedGuideId, normalizedDate, 0);
+      if (conflict) {
+        return res.status(409).json({
+          success: false,
+          message: GUIDE_CONFLICT_MESSAGE
+        });
+      }
     }
 
     const pkg = await queryOne('SELECT id, price, title FROM packages WHERE id = ?', [package_id]);
@@ -26,15 +63,17 @@ export async function createBooking(req, res, next) {
     const result = await query(
       `INSERT INTO bookings (booking_code, user_id, package_id, guide_id, travel_date, travelers_count, total_amount, status, payment_status, special_notes)
        VALUES (?, ?, ?, ?, ?, ?, ?, 'CONFIRMED', 'DEMO_PAID', ?)`,
-      [booking_code, req.user.id, package_id, guide_id || null, travel_date, count, total_amount, special_notes || '']
+      [booking_code, req.user.id, package_id, assignedGuideId, normalizedDate, count, total_amount, special_notes || '']
     );
 
-    // Trigger Notification
+    // Trigger Notification (matches frontend unitINR * count rounding)
+    const unitINR = Math.round((Number(pkg.price) * 83) / 100) * 100;
+    const inrTotal = unitINR * count;
     const { createNotification } = await import('./notificationController.js');
     await createNotification(
       req.user.id,
       'Booking Confirmed!',
-      `Your reservation for ${pkg.title} (${booking_code}) has been confirmed. Total: $${total_amount}`,
+      `Your reservation for ${pkg.title} (${booking_code}) has been confirmed. Total: ₹${inrTotal.toLocaleString('en-IN')}`,
       'BOOKING'
     );
 
@@ -108,11 +147,15 @@ export async function getAllBookings(req, res, next) {
     const { status, search } = req.query;
 
     let sql = `
-      SELECT b.*, p.title as package_title, u.name as user_name, u.email as user_email, d.name as destination_name
+      SELECT b.*, p.title as package_title, p.cover_image, u.name as user_name, u.email as user_email, d.name as destination_name,
+             a.category as activity_name, g_u.name as guide_name
       FROM bookings b
       JOIN packages p ON b.package_id = p.id
       JOIN users u ON b.user_id = u.id
       JOIN destinations d ON p.destination_id = d.id
+      LEFT JOIN adventures a ON p.adventure_id = a.id
+      LEFT JOIN guides g ON b.guide_id = g.id
+      LEFT JOIN users g_u ON g.user_id = g_u.id
       WHERE 1=1
     `;
     const params = [];
@@ -140,26 +183,66 @@ export async function getAllBookings(req, res, next) {
 export async function updateBookingStatus(req, res, next) {
   try {
     const { id } = req.params;
-    const { status } = req.body;
+    const { status, guide_id } = req.body;
 
-    if (!['PENDING', 'CONFIRMED', 'CANCELLED', 'COMPLETED'].includes(status)) {
+    if (status && !['PENDING', 'CONFIRMED', 'CANCELLED', 'COMPLETED'].includes(status)) {
       return res.status(400).json({ success: false, message: 'Invalid status' });
     }
 
-    const existing = await queryOne('SELECT id, user_id FROM bookings WHERE id = ?', [id]);
+    const existing = await queryOne(
+      'SELECT id, user_id, status, guide_id, travel_date FROM bookings WHERE id = ?',
+      [id]
+    );
     if (!existing) {
       return res.status(404).json({ success: false, message: 'Booking not found' });
     }
 
-    // Check authorization if user trying to update own booking
-    if (req.user.role === 'USER' && existing.user_id !== req.user.id) {
-      return res.status(403).json({ success: false, message: 'Not authorized to modify this booking' });
+    // Users may only cancel their own bookings; only ADMIN can confirm/complete or assign guides
+    if (req.user.role !== 'ADMIN') {
+      if (existing.user_id !== req.user.id) {
+        return res.status(403).json({ success: false, message: 'Not authorized to modify this booking' });
+      }
+      if (status && status !== 'CANCELLED') {
+        return res.status(403).json({ success: false, message: 'Users may only cancel their own bookings' });
+      }
+      if (guide_id !== undefined) {
+        return res.status(403).json({ success: false, message: 'Only administrators can assign guides' });
+      }
     }
 
-    await query('UPDATE bookings SET status = ? WHERE id = ?', [status, id]);
-    const updated = await queryOne('SELECT * FROM bookings WHERE id = ?', [id]);
+    const nextStatus = status || existing.status;
+    const nextGuideId = guide_id === '' || guide_id === null ? null : (guide_id !== undefined ? Number(guide_id) : existing.guide_id);
 
-    res.json({ success: true, message: `Booking status changed to ${status}`, data: updated });
+    if (guide_id !== undefined && nextGuideId !== null) {
+      const guideExists = await queryOne('SELECT id FROM guides WHERE id = ?', [nextGuideId]);
+      if (!guideExists) {
+        return res.status(404).json({ success: false, message: 'Assigned guide not found' });
+      }
+    }
+
+    // Prevent double-booking a guide on the same travel date for CONFIRMED bookings
+    if (nextStatus === 'CONFIRMED' && nextGuideId !== null) {
+      const targetDate = normalizeDateYMD(existing.travel_date);
+      const conflict = await findGuideDateConflict(nextGuideId, targetDate, id);
+      if (conflict) {
+        return res.status(409).json({
+          success: false,
+          message: GUIDE_CONFLICT_MESSAGE
+        });
+      }
+    }
+
+    await query('UPDATE bookings SET status = ?, guide_id = ? WHERE id = ?', [nextStatus, nextGuideId, id]);
+    const updated = await queryOne(
+      `SELECT b.*, g_u.name as guide_name
+       FROM bookings b
+       LEFT JOIN guides g ON b.guide_id = g.id
+       LEFT JOIN users g_u ON g.user_id = g_u.id
+       WHERE b.id = ?`,
+      [id]
+    );
+
+    res.json({ success: true, message: `Booking updated successfully`, data: updated });
   } catch (error) {
     next(error);
   }

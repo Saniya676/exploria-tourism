@@ -15,7 +15,8 @@ import {
   Star,
   BarChart3,
   CalendarCheck,
-  Calendar
+  Calendar,
+  ShieldCheck,
 } from 'lucide-react';
 
 export default function DashboardSidebar() {
@@ -26,57 +27,55 @@ export default function DashboardSidebar() {
 
   const userLinks = [
     { name: 'Overview', path: '/dashboard', icon: LayoutDashboard },
-    { name: 'My Profile', path: '/dashboard/profile', icon: User },
-    { name: 'My Inquiries', path: '/dashboard/inquiries', icon: MessageSquare },
     { name: 'My Bookings', path: '/dashboard/bookings', icon: BookmarkCheck },
-    { name: 'Saved Packages', path: '/favorites', icon: Heart },
+    { name: 'My Inquiries', path: '/dashboard/inquiries', icon: MessageSquare },
+    { name: 'Saved Journeys', path: '/favorites', icon: Heart },
+    { name: 'My Profile', path: '/dashboard/profile', icon: User },
   ];
 
   const guideLinks = [
-    { name: 'Guide Dashboard', path: '/guide', icon: LayoutDashboard },
+    { name: 'Guide Overview', path: '/guide', icon: LayoutDashboard },
+    { name: 'Traveler Requests', path: '/guide/requests', icon: MessageSquare },
+    { name: 'Assigned Bookings', path: '/guide/bookings', icon: BookmarkCheck },
+    { name: 'Availability', path: '/guide/availability', icon: Calendar },
     { name: 'Guide Profile', path: '/guide/profile', icon: User },
-    { name: 'Guide Requests', path: '/guide/requests', icon: MessageSquare },
-    { name: 'Guide Bookings', path: '/guide/bookings', icon: BookmarkCheck },
-    { name: 'Set Availability', path: '/guide/availability', icon: Calendar },
   ];
 
   const adminLinks = [
-    { name: 'Admin Dashboard', path: '/admin', icon: LayoutDashboard },
+    { name: 'Overview', path: '/admin', icon: LayoutDashboard },
+    { name: 'Bookings', path: '/admin/bookings', icon: CalendarCheck },
+    { name: 'Inquiries', path: '/admin/inquiries', icon: HelpCircle },
+    { name: 'Guides', path: '/admin/guides', icon: ShieldCheck },
+    { name: 'Users', path: '/admin/users', icon: Users },
+    { name: 'Destinations', path: '/admin/destinations', icon: Compass },
+    { name: 'Adventures', path: '/admin/adventures', icon: Flame },
+    { name: 'Packages', path: '/admin/packages', icon: Package },
+    { name: 'Reviews', path: '/admin/reviews', icon: Star },
     { name: 'Analytics', path: '/admin/analytics', icon: BarChart3 },
-    { name: 'Manage Users', path: '/admin/users', icon: Users },
-    { name: 'Manage Guides', path: '/admin/guides', icon: ShieldCheckIcon },
-    { name: 'Manage Destinations', path: '/admin/destinations', icon: Compass },
-    { name: 'Manage Adventures', path: '/admin/adventures', icon: Flame },
-    { name: 'Manage Packages', path: '/admin/packages', icon: Package },
-    { name: 'Manage Inquiries', path: '/admin/inquiries', icon: HelpCircle },
-    { name: 'Manage Bookings', path: '/admin/bookings', icon: CalendarCheck },
-    { name: 'Manage Reviews', path: '/admin/reviews', icon: Star },
   ];
-
-  function ShieldCheckIcon(props) {
-    return <Users {...props} />;
-  }
 
   const links = user.role === 'ADMIN' ? adminLinks : user.role === 'GUIDE' ? guideLinks : userLinks;
 
   return (
-    <aside className="w-full lg:w-64 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl space-y-6">
-      {/* User Header */}
-      <div className="flex items-center gap-3 pb-5 border-b border-slate-800">
+    <aside className="w-full lg:w-64 shrink-0 bg-pine text-sand rounded-[24px] p-5 shadow-soft space-y-6 h-fit">
+      <div className="flex items-center gap-3 pb-5 border-b border-sand/15">
         <img
-          src={user.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=200'}
+          src={user.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(user.name)}`}
           alt={user.name}
-          className="w-12 h-12 rounded-2xl object-cover ring-2 ring-teal-500/40"
+          className="w-11 h-11 rounded-2xl object-cover border border-sand/25"
         />
         <div className="min-w-0 flex-1">
-          <h4 className="font-bold text-white text-sm truncate">{user.name}</h4>
-          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-teal-500/20 text-teal-400 border border-teal-500/30">
+          <h4 className="font-sans font-semibold text-sand text-sm truncate">{user.name}</h4>
+          <span
+            className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+              user.role === 'ADMIN' ? 'bg-terracotta text-white' : 'bg-sand/15 text-sand'
+            }`}
+          >
             {user.role}
           </span>
         </div>
       </div>
 
-      {/* Navigation */}
       <nav className="space-y-1">
         {links.map((link) => {
           const Icon = link.icon;
@@ -85,14 +84,14 @@ export default function DashboardSidebar() {
             <Link
               key={link.path}
               to={link.path}
-              className={`flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold transition-all ${
+              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-medium transition-colors ${
                 isActive
-                  ? 'bg-teal-500 text-white shadow-lg shadow-teal-500/25'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                  ? 'bg-sand text-pine font-semibold'
+                  : 'text-sand/75 hover:text-sand hover:bg-sand/10'
               }`}
             >
-              <Icon className="w-4 h-4" />
-              <span>{link.name}</span>
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className="truncate">{link.name}</span>
             </Link>
           );
         })}

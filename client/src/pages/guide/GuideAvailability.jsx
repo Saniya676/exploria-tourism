@@ -30,14 +30,14 @@ export default function GuideAvailability() {
   return (
     <div className="space-y-6 max-w-xl">
       <div>
-        <h1 className="text-2xl font-black text-white">Guide Availability Status</h1>
-        <p className="text-xs text-slate-400 mt-1">Set your availability to accept new traveler matching requests.</p>
+        <h1 className="text-2xl font-serif font-semibold text-ink">Guide Availability Status</h1>
+        <p className="text-xs text-stone-muted mt-1">Set your availability to accept new traveler matching requests.</p>
       </div>
 
-      <div className="bg-slate-800 p-8 rounded-3xl border border-slate-700 space-y-6">
+      <div className="bg-sand p-8 rounded-3xl border border-hairline space-y-6">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-slate-300">Current Status:</span>
-          <span className={`text-xs font-extrabold px-3 py-1 rounded-full uppercase ${status === 'AVAILABLE' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'}`}>
+          <span className="text-xs font-bold text-ink/80">Current Status:</span>
+          <span className={`text-xs font-extrabold px-3 py-1 rounded-full uppercase ${status === 'AVAILABLE' ? 'bg-emerald-500/20 text-pine border border-emerald-500/30' : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'}`}>
             {status}
           </span>
         </div>
@@ -46,7 +46,7 @@ export default function GuideAvailability() {
           <button
             onClick={() => handleToggle('AVAILABLE')}
             disabled={loading}
-            className={`p-4 rounded-2xl text-xs font-bold transition border ${status === 'AVAILABLE' ? 'bg-emerald-600 text-white border-emerald-400' : 'bg-slate-900 text-slate-400 border-slate-700 hover:bg-slate-800'}`}
+            className={`p-4 rounded-2xl text-xs font-bold transition border ${status === 'AVAILABLE' ? 'bg-emerald-600 text-white border-emerald-400' : 'bg-sand text-stone-muted border-hairline hover:bg-sand'}`}
           >
             AVAILABLE
           </button>
@@ -54,7 +54,7 @@ export default function GuideAvailability() {
           <button
             onClick={() => handleToggle('BUSY')}
             disabled={loading}
-            className={`p-4 rounded-2xl text-xs font-bold transition border ${status === 'BUSY' ? 'bg-amber-600 text-white border-amber-400' : 'bg-slate-900 text-slate-400 border-slate-700 hover:bg-slate-800'}`}
+            className={`p-4 rounded-2xl text-xs font-bold transition border ${status === 'BUSY' ? 'bg-amber-600 text-white border-amber-400' : 'bg-sand text-stone-muted border-hairline hover:bg-sand'}`}
           >
             BUSY
           </button>
@@ -62,7 +62,7 @@ export default function GuideAvailability() {
           <button
             onClick={() => handleToggle('UNAVAILABLE')}
             disabled={loading}
-            className={`p-4 rounded-2xl text-xs font-bold transition border ${status === 'UNAVAILABLE' ? 'bg-rose-600 text-white border-rose-400' : 'bg-slate-900 text-slate-400 border-slate-700 hover:bg-slate-800'}`}
+            className={`p-4 rounded-2xl text-xs font-bold transition border ${status === 'UNAVAILABLE' ? 'bg-rose-600 text-white border-rose-400' : 'bg-sand text-stone-muted border-hairline hover:bg-sand'}`}
           >
             OFFLINE
           </button>

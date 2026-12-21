@@ -13,6 +13,13 @@ export async function register(req, res, next) {
       });
     }
 
+    if (password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 6 characters long'
+      });
+    }
+
     const existingUser = await queryOne('SELECT id FROM users WHERE email = ?', [email.toLowerCase().trim()]);
     if (existingUser) {
       return res.status(400).json({
@@ -22,7 +29,8 @@ export async function register(req, res, next) {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    const assignedRole = ['USER', 'GUIDE', 'ADMIN'].includes(role) ? role : 'USER';
+    // Restrict self-registration strictly to USER or GUIDE — never ADMIN
+    const assignedRole = ['USER', 'GUIDE'].includes(role) ? role : 'USER';
     const avatar = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(name)}`;
 
     const result = await query(

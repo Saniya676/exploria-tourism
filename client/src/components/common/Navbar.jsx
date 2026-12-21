@@ -1,27 +1,104 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
+import { useUI } from '../../context/UIContext';
+import { useSaved } from '../../context/SavedContext';
 import NotificationBell from './NotificationBell';
-import { Compass, Menu, X, User, LogOut, LayoutDashboard, Shield, MapPin, Sparkles, Heart, Sparkle } from 'lucide-react';
+import { Compass, Menu, X, LogOut, LayoutDashboard, Heart, Map, ArrowUpRight, Flame } from 'lucide-react';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
+  const { registerOverlay } = useUI();
+  const { savedCount } = useSaved();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true
+  );
+  const dropdownRef = useRef(null);
+  const mobileBtnRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
 
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = (e) => setIsDesktop(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const isHeroRoute = location.pathname === '/';
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setProfileDropdownOpen(false);
+  }, [location.pathname]);
+
+  // Hide mobile bottom bar while mobile slide-down menu is open
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    return registerOverlay();
+  }, [mobileMenuOpen, registerOverlay]);
+
+  // Close menus on Escape key and click outside
+  useEffect(() => {
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        if (profileDropdownOpen) setProfileDropdownOpen(false);
+        if (mobileMenuOpen) {
+          setMobileMenuOpen(false);
+          mobileBtnRef.current?.focus();
+        }
+      }
+    }
+    function onClickOutside(e) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setProfileDropdownOpen(false);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onClickOutside);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onClickOutside);
+    };
+  }, [profileDropdownOpen, mobileMenuOpen]);
+
+  // Calm, uncrowded top-level navigation
   const navLinks = [
-    { name: 'Home', path: '/' },
-    { name: 'Destinations', path: '/destinations' },
-    { name: 'Adventures', path: '/adventures' },
-    { name: 'Packages', path: '/packages' },
-    { name: 'AI Planner', path: '/travel-planner' },
-    { name: 'Weather', path: '/weather' },
-    { name: 'Guides', path: '/guides' },
-    { name: 'About', path: '/about' },
-    { name: 'Contact', path: '/contact' },
+    {
+      name: 'Explore',
+      path: '/packages',
+      isActive: (p) => p.startsWith('/packages') || p.startsWith('/adventures') || p.startsWith('/destinations'),
+    },
+    {
+      name: 'Weather',
+      path: '/weather',
+      isActive: (p) => p.startsWith('/weather'),
+    },
+    {
+      name: 'Guides',
+      path: '/guides',
+      isActive: (p) => p.startsWith('/guides'),
+    },
   ];
+
+  if (user) {
+    navLinks.push({
+      name: 'My Bookings',
+      path: user.role === 'ADMIN' ? '/admin/bookings' : user.role === 'GUIDE' ? '/guide/bookings' : '/dashboard/bookings',
+      isActive: (p) => p.includes('bookings') || p.startsWith('/my-trips'),
+    });
+  }
 
   function handleLogout() {
     logout();
@@ -36,190 +113,300 @@ export default function Navbar() {
     return '/dashboard';
   }
 
+  const useDarkChrome = isHeroRoute && !scrolled && !mobileMenuOpen;
+
   return (
-    <header className="sticky top-0 z-40 w-full glass-nav text-white transition-all">
+    <header
+      className={`sticky top-0 z-40 w-full transition-colors duration-300 ${
+        useDarkChrome ? 'glass-nav-dark text-sand' : 'glass-nav-light text-ink'
+      }`}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20">
+        <div className="flex items-center justify-between h-[76px] gap-4">
           {/* Brand Logo */}
-          <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-teal-500 to-blue-600 flex items-center justify-center shadow-lg shadow-teal-500/30 group-hover:scale-105 transition">
-              <Compass className="w-6 h-6 text-white animate-spin-slow" />
+          <Link to="/" className="flex items-center gap-2.5 group shrink-0 min-h-[44px] pr-1">
+            <div
+              className={`w-9 h-9 rounded-xl flex items-center justify-center transition-transform duration-300 group-hover:rotate-12 ${
+                useDarkChrome ? 'bg-sand text-pine' : 'bg-pine text-sand'
+              }`}
+            >
+              <Compass className="w-[18px] h-[18px]" strokeWidth={2} aria-hidden="true" />
             </div>
-            <div>
-              <span className="text-2xl font-extrabold tracking-tight text-white flex items-center gap-1">
-                Exploria <span className="text-teal-400">.</span>
-              </span>
-              <span className="text-[10px] text-teal-300 font-semibold tracking-widest uppercase block -mt-1">
-                Smart Tourism
-              </span>
-            </div>
+            <span className="font-serif text-[22px] font-semibold tracking-tight leading-none">
+              Exploria
+            </span>
           </Link>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-1 bg-slate-800/60 p-1.5 rounded-full border border-slate-700/50">
+          {/* Desktop Navigation — simple, spacious, uncrowded */}
+          <nav className="hidden lg:flex items-center gap-2" aria-label="Main navigation">
             {navLinks.map((link) => {
-              const isActive = location.pathname === link.path;
+              const active = link.isActive(location.pathname);
               return (
                 <Link
                   key={link.name}
                   to={link.path}
-                  className={`px-4 py-2 text-xs font-semibold rounded-full transition-all ${
-                    isActive
-                      ? 'bg-teal-500 text-white shadow-md shadow-teal-500/30'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-700/50'
+                  aria-current={active ? 'page' : undefined}
+                  className={`relative px-4 py-2.5 min-h-[44px] inline-flex items-center text-[14px] font-medium rounded-full transition-colors ${
+                    useDarkChrome
+                      ? active
+                        ? 'text-white font-semibold bg-sand/12'
+                        : 'text-sand/85 hover:text-white hover:bg-sand/10'
+                      : active
+                      ? 'text-pine font-semibold bg-sage/80'
+                      : 'text-stone-muted hover:text-pine hover:bg-sage/45'
                   }`}
                 >
                   {link.name}
+                  {active && (
+                    <motion.span
+                      layoutId="nav-active-underline"
+                      className={`absolute left-4 right-4 bottom-1.5 h-[2px] rounded-full ${
+                        useDarkChrome ? 'bg-terracotta' : 'bg-terracotta'
+                      }`}
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    />
+                  )}
                 </Link>
               );
             })}
           </nav>
 
-          {/* Auth Actions */}
-          <div className="hidden lg:flex items-center gap-3">
+          {/* Right Account & Primary CTA */}
+          <div className="hidden lg:flex items-center gap-3 shrink-0">
             {user ? (
-              <div className="flex items-center gap-3">
-                <NotificationBell />
-                <div className="relative">
+              <div className="flex items-center gap-2.5">
+                {isDesktop && <NotificationBell dark={useDarkChrome} />}
+                <div className="relative" ref={dropdownRef}>
                   <button
-                    onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-                    className="flex items-center gap-3 bg-slate-800/80 border border-slate-700/80 hover:border-teal-500/50 p-1.5 pr-4 rounded-full transition"
+                    type="button"
+                    aria-haspopup="menu"
+                    aria-expanded={profileDropdownOpen}
+                    onClick={() => setProfileDropdownOpen((o) => !o)}
+                    className={`flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 min-h-[44px] rounded-full border transition ${
+                      useDarkChrome
+                        ? 'border-sand/25 bg-pine/55 hover:bg-pine/80 text-sand'
+                        : 'border-hairline bg-white hover:border-pine/30 text-ink'
+                    }`}
                   >
-                  <img
-                    src={user.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=200'}
-                    alt={user.name}
-                    className="w-9 h-9 rounded-full object-cover ring-2 ring-teal-500/50"
-                  />
-                  <div className="text-left">
-                    <p className="text-xs font-bold text-white leading-tight">{user.name}</p>
-                    <p className="text-[10px] text-teal-400 font-medium capitalize">{user.role}</p>
-                  </div>
-                </button>
-
-                {/* Profile Dropdown */}
-                {profileDropdownOpen && (
-                  <div className="absolute right-0 mt-3 w-56 bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-2">
-                    <div className="px-3 py-2 border-b border-slate-800 mb-1">
-                      <p className="text-xs text-slate-400">Signed in as</p>
-                      <p className="text-sm font-bold text-white truncate">{user.email}</p>
-                    </div>
-
-                    <Link
-                      to={getDashboardLink()}
-                      onClick={() => setProfileDropdownOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-200 hover:text-teal-400 hover:bg-slate-800/80 rounded-xl transition"
+                    <img
+                      src={user.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(user.name)}`}
+                      alt=""
+                      className="w-7 h-7 rounded-full object-cover"
+                    />
+                    <span className="text-xs font-semibold max-w-[110px] truncate">{user.name}</span>
+                    <span
+                      className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                        user.role === 'ADMIN'
+                          ? 'bg-terracotta text-white'
+                          : useDarkChrome
+                          ? 'bg-sand/20 text-sand'
+                          : 'bg-sage text-pine'
+                      }`}
                     >
-                      <LayoutDashboard className="w-4 h-4 text-teal-400" />
-                      {user.role === 'ADMIN' ? 'Admin Dashboard' : user.role === 'GUIDE' ? 'Guide Dashboard' : 'User Dashboard'}
-                    </Link>
+                      {user.role}
+                    </span>
+                  </button>
 
-                    {user.role === 'USER' && (
-                      <Link
-                        to="/favorites"
-                        onClick={() => setProfileDropdownOpen(false)}
-                        className="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-200 hover:text-teal-400 hover:bg-slate-800/80 rounded-xl transition"
+                  <AnimatePresence>
+                    {profileDropdownOpen && (
+                      <motion.div
+                        role="menu"
+                        initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                        transition={{ duration: 0.16 }}
+                        className="absolute right-0 mt-2.5 w-60 bg-white border border-hairline rounded-2xl shadow-elevated p-2 z-50 text-ink"
                       >
-                        <Heart className="w-4 h-4 text-rose-400" />
-                        Saved Packages
-                      </Link>
-                    )}
+                        <div className="px-3 py-2 border-b border-hairline mb-1">
+                          <p className="text-[11px] text-stone-muted">Signed in as</p>
+                          <p className="text-xs font-semibold text-ink truncate">{user.email}</p>
+                        </div>
 
-                    <button
-                      onClick={handleLogout}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-950/40 rounded-xl transition mt-1"
-                    >
-                      <LogOut className="w-4 h-4" />
-                      Sign Out
-                    </button>
-                  </div>
-                )}
+                        <Link
+                          role="menuitem"
+                          to={getDashboardLink()}
+                          className="flex items-center gap-2.5 px-3 min-h-[40px] text-xs font-semibold text-ink hover:bg-sage rounded-xl transition"
+                        >
+                          <LayoutDashboard className="w-4 h-4 text-pine" />
+                          {user.role === 'ADMIN' ? 'Admin Dashboard' : user.role === 'GUIDE' ? 'Guide Dashboard' : 'My Dashboard'}
+                        </Link>
+                        <Link
+                          role="menuitem"
+                          to="/saved"
+                          className="flex items-center justify-between gap-2 px-3 min-h-[40px] text-xs font-semibold text-ink hover:bg-sage rounded-xl transition"
+                        >
+                          <span className="inline-flex items-center gap-2.5">
+                            <Heart className="w-4 h-4 text-terracotta" />
+                            Saved Trips
+                          </span>
+                          {savedCount > 0 && (
+                            <span className="px-2 py-0.5 rounded-full bg-terracotta text-white text-[10px] font-bold">
+                              {savedCount}
+                            </span>
+                          )}
+                        </Link>
+                        <Link
+                          role="menuitem"
+                          to="/destinations"
+                          className="flex items-center gap-2.5 px-3 min-h-[40px] text-xs font-medium text-stone-muted hover:text-pine hover:bg-sage rounded-xl transition"
+                        >
+                          <Map className="w-4 h-4 text-pine" />
+                          All Destinations
+                        </Link>
+                        <Link
+                          role="menuitem"
+                          to="/adventures"
+                          className="flex items-center gap-2.5 px-3 min-h-[40px] text-xs font-medium text-stone-muted hover:text-pine hover:bg-sage rounded-xl transition"
+                        >
+                          <Flame className="w-4 h-4 text-pine" />
+                          All Adventures
+                        </Link>
+
+                        <button
+                          role="menuitem"
+                          type="button"
+                          onClick={handleLogout}
+                          className="w-full flex items-center gap-2.5 px-3 min-h-[40px] text-xs font-semibold text-rose-700 hover:bg-rose-50 rounded-xl transition mt-1 border-t border-hairline pt-1"
+                        >
+                          <LogOut className="w-4 h-4" />
+                          Sign Out
+                        </button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
               </div>
-            </div>
             ) : (
-              <div className="flex items-center gap-2">
-                <Link
-                  to="/login"
-                  className="px-4 py-2.5 text-xs font-semibold text-slate-200 hover:text-white transition"
-                >
-                  Sign In
-                </Link>
-                <Link
-                  to="/register"
-                  className="px-5 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-teal-500 to-emerald-600 rounded-full hover:from-teal-600 hover:to-emerald-700 transition shadow-lg shadow-teal-500/25 flex items-center gap-2"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  Get Started
-                </Link>
-              </div>
+              <Link
+                to="/login"
+                className={`px-4 min-h-[44px] inline-flex items-center text-[14px] font-medium rounded-full transition ${
+                  useDarkChrome ? 'text-sand/90 hover:text-white hover:bg-sand/10' : 'text-stone-muted hover:text-pine hover:bg-sage/50'
+                }`}
+              >
+                Login
+              </Link>
             )}
+
+            <Link
+              to="/guides#match-form"
+              className="px-5 min-h-[44px] rounded-full bg-terracotta hover:bg-terracotta-hover text-white text-[13px] font-semibold transition shadow-soft inline-flex items-center gap-1.5"
+            >
+              Match a Guide
+              <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
           </div>
 
-          {/* Mobile Hamburger Button */}
-          <div className="lg:hidden">
+          {/* Mobile Controls */}
+          <div className="lg:hidden flex items-center gap-2">
+            {user && !isDesktop && <NotificationBell dark={useDarkChrome} />}
             <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 text-slate-300 hover:text-white focus:outline-none"
+              ref={mobileBtnRef}
+              type="button"
+              onClick={() => setMobileMenuOpen((o) => !o)}
+              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileMenuOpen}
+              className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl transition ${
+                useDarkChrome ? 'text-sand hover:bg-sand/10' : 'text-pine hover:bg-sage'
+              }`}
             >
-              {mobileMenuOpen ? <X className="w-7 h-7" /> : <Menu className="w-7 h-7" />}
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile Drawer Menu */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden bg-slate-900 border-b border-slate-800 px-4 pt-2 pb-6 space-y-2">
-          {navLinks.map((link) => (
-            <Link
-              key={link.name}
-              to={link.path}
-              onClick={() => setMobileMenuOpen(false)}
-              className="block px-4 py-3 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-teal-400"
-            >
-              {link.name}
-            </Link>
-          ))}
-          <div className="pt-4 border-t border-slate-800 flex flex-col gap-2">
-            {user ? (
-              <>
-                <Link
-                  to={getDashboardLink()}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="w-full text-center py-3 rounded-xl bg-teal-600 text-white font-bold text-sm"
-                >
-                  Go to Dashboard
-                </Link>
-                <button
-                  onClick={() => {
-                    handleLogout();
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full text-center py-3 rounded-xl bg-slate-800 text-rose-400 font-semibold text-sm"
-                >
-                  Sign Out
-                </button>
-              </>
-            ) : (
-              <div className="flex flex-col gap-2">
-                <Link
-                  to="/login"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="w-full text-center py-3 rounded-xl bg-slate-800 text-white font-semibold text-sm"
-                >
-                  Sign In
-                </Link>
-                <Link
-                  to="/register"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="w-full text-center py-3 rounded-xl bg-teal-500 text-white font-bold text-sm"
-                >
-                  Create Account
-                </Link>
+      {/* Mobile Slide-Down Menu */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.22 }}
+            className="lg:hidden overflow-hidden bg-sand border-t border-hairline text-ink shadow-elevated"
+          >
+            <div className="px-5 py-6 space-y-2">
+              {navLinks.map((link) => {
+                const active = link.isActive(location.pathname);
+                return (
+                  <Link
+                    key={link.name}
+                    to={link.path}
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex items-center min-h-[48px] px-4 rounded-2xl text-[15px] font-medium transition ${
+                      active ? 'bg-pine text-sand font-semibold' : 'text-ink hover:bg-sage'
+                    }`}
+                  >
+                    {link.name}
+                  </Link>
+                );
+              })}
+
+              <Link
+                to="/destinations"
+                className="flex items-center min-h-[46px] px-4 rounded-2xl text-sm font-medium text-stone-muted hover:text-pine hover:bg-sage"
+              >
+                Destinations
+              </Link>
+              <Link
+                to="/adventures"
+                className="flex items-center min-h-[46px] px-4 rounded-2xl text-sm font-medium text-stone-muted hover:text-pine hover:bg-sage"
+              >
+                Adventures
+              </Link>
+
+              <Link
+                to="/guides#match-form"
+                className="flex items-center justify-center gap-2 min-h-[48px] w-full mt-3 rounded-full bg-terracotta hover:bg-terracotta-hover text-white font-semibold text-sm transition"
+              >
+                Match a Guide
+                <ArrowUpRight className="w-4 h-4" />
+              </Link>
+
+              <div className="pt-4 mt-4 border-t border-hairline space-y-2.5">
+                {user ? (
+                  <>
+                    <div className="flex items-center justify-between px-2 py-1">
+                      <span className="text-sm font-semibold text-ink">{user.name}</span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-sage text-pine">
+                        {user.role}
+                      </span>
+                    </div>
+                    <Link
+                      to={getDashboardLink()}
+                      className="flex items-center justify-center min-h-[46px] w-full rounded-full bg-pine text-sand font-semibold text-sm"
+                    >
+                      Go to Dashboard
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="flex items-center justify-center min-h-[46px] w-full rounded-full border border-hairline text-rose-700 font-semibold text-sm"
+                    >
+                      Sign Out
+                    </button>
+                  </>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3">
+                    <Link
+                      to="/login"
+                      className="flex items-center justify-center min-h-[46px] rounded-full border border-hairline bg-white text-pine font-semibold text-sm"
+                    >
+                      Login
+                    </Link>
+                    <Link
+                      to="/register"
+                      className="flex items-center justify-center min-h-[46px] rounded-full bg-pine text-sand font-semibold text-sm"
+                    >
+                      Create Account
+                    </Link>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        </div>
-      )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

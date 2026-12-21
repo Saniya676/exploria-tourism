@@ -86,6 +86,7 @@ export const guideService = {
 // 6. Inquiries
 export const inquiryService = {
   create: (inquiryData) => request('/inquiries', { method: 'POST', body: JSON.stringify(inquiryData) }),
+  track: (trackingId) => request(`/inquiries/track/${encodeURIComponent(trackingId)}`),
   getMy: () => request('/inquiries/my'),
   getAll: (params = {}) => {
     const query = new URLSearchParams(params).toString();
@@ -97,7 +98,11 @@ export const inquiryService = {
 
 // 7. Weather
 export const weatherService = {
-  getWeather: (city) => request(`/weather?city=${encodeURIComponent(city)}`)
+  getWeather: (city, date = '') => {
+    const params = new URLSearchParams({ city });
+    if (date) params.set('date', date);
+    return request(`/weather?${params.toString()}`);
+  }
 };
 
 // 8. Chatbot
@@ -115,6 +120,7 @@ export const bookingService = {
     return request(`/bookings/admin${query ? `?${query}` : ''}`);
   },
   updateStatus: (id, status) => request(`/bookings/${id}/status`, { method: 'PUT', body: JSON.stringify({ status }) }),
+  updateBooking: (id, payload) => request(`/bookings/${id}/status`, { method: 'PUT', body: JSON.stringify(payload) }),
   cancel: (id) => request(`/bookings/${id}/cancel`, { method: 'PUT' })
 };
 

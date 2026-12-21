@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Compass, User, Mail, Phone, Lock, AlertCircle, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { Compass, User, Mail, Lock, Phone, Shield } from 'lucide-react';
 
 export default function Register() {
   const { register } = useAuth();
@@ -15,134 +15,219 @@ export default function Register() {
     phone: '',
     password: '',
     confirmPassword: '',
-    role: 'USER'
+    role: 'USER',
   });
   const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState('');
 
   async function handleSubmit(e) {
     e.preventDefault();
+    setFormError('');
+
+    if (!form.name.trim() || !form.email.trim()) {
+      setFormError('Full name and email address are required.');
+      return;
+    }
+    if (form.password.length < 6) {
+      setFormError('Password must be at least 6 characters long.');
+      return;
+    }
     if (form.password !== form.confirmPassword) {
-      showToast('Passwords do not match', 'error');
+      setFormError('Passwords do not match.');
       return;
     }
 
     try {
       setLoading(true);
-      const res = await register(form);
-      showToast('Account registered successfully!', 'success');
+      const res = await register({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        password: form.password,
+        role: form.role,
+      });
+      showToast('Account created successfully.', 'success');
       if (res.data.user.role === 'GUIDE') navigate('/guide');
-      else navigate('/dashboard');
+      else navigate('/dashboard/bookings');
     } catch (err) {
-      showToast(err.message || 'Registration failed', 'error');
+      setFormError(err.message || 'Registration failed.');
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center max-w-md mx-auto px-4 py-12">
-      <div className="w-full bg-white p-8 rounded-3xl shadow-xl border border-slate-200/80 space-y-6">
-        <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-teal-500 text-white flex items-center justify-center mx-auto shadow-lg shadow-teal-500/30">
-            <Compass className="w-6 h-6 animate-spin-slow" />
+    <div className="min-h-[82vh] flex items-center justify-center px-4 py-14">
+      <div className="w-full max-w-4xl bg-white border border-hairline rounded-[24px] overflow-hidden shadow-elevated grid grid-cols-1 md:grid-cols-12">
+        {/* Editorial Left Panel */}
+        <div className="hidden md:flex md:col-span-5 relative bg-pine text-sand p-8 flex-col justify-between overflow-hidden">
+          <img
+            src="https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&q=80&w=1200"
+            alt="Kerala backwaters"
+            className="absolute inset-0 w-full h-full object-cover opacity-55"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-pine via-pine/55 to-pine/30" />
+
+          <div className="relative z-10 inline-flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-sand text-pine flex items-center justify-center">
+              <Compass className="w-4 h-4" />
+            </div>
+            <span className="font-serif text-xl font-semibold">Exploria</span>
           </div>
-          <h2 className="text-2xl font-black text-slate-900 tracking-tight">Join Exploria</h2>
-          <p className="text-xs text-slate-500">Create an account as a traveler or verified local guide.</p>
+
+          <div className="relative z-10 space-y-2">
+            <h2 className="font-serif text-3xl font-semibold leading-tight">
+              Travel thoughtfully, guided by locals.
+            </h2>
+            <p className="text-xs text-sand/80 leading-relaxed">
+              Join as a traveler to save itineraries and book trips, or apply as a certified regional guide.
+            </p>
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">Full Name *</label>
-            <div className="relative">
-              <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-              <input
-                type="text"
-                required
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="Alex Hunter"
-                className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-2xl pl-10 pr-4 py-3 font-semibold focus:outline-none focus:border-teal-500"
-              />
-            </div>
+        {/* Right Form Panel */}
+        <div className="md:col-span-7 p-8 sm:p-10 space-y-5">
+          <div className="space-y-1">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-terracotta">
+              Create Account
+            </span>
+            <h1 className="font-serif text-3xl font-semibold text-ink">Join Exploria</h1>
           </div>
 
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">Email Address *</label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-              <input
-                type="email"
-                required
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                placeholder="alex@example.com"
-                className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-2xl pl-10 pr-4 py-3 font-semibold focus:outline-none focus:border-teal-500"
-              />
+          {formError && (
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{formError}</span>
             </div>
-          </div>
+          )}
 
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">Phone Number</label>
-            <div className="relative">
-              <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
-              <input
-                type="text"
-                value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                placeholder="+91 9876543210"
-                className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-2xl pl-10 pr-4 py-3 font-semibold focus:outline-none focus:border-teal-500"
-              />
+          <form onSubmit={handleSubmit} className="space-y-3.5 text-xs" noValidate>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <label className="block space-y-1">
+                <span className="font-semibold text-ink">Full Name *</span>
+                <div className="relative">
+                  <User className="w-4 h-4 text-stone-muted absolute left-3 top-2.5" />
+                  <input
+                    id="register-name"
+                    name="name"
+                    type="text"
+                    autoComplete="name"
+                    required
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    placeholder="Priya Nair"
+                    className="w-full rounded-xl bg-sand border border-hairline pl-9 pr-3 py-2.5 text-ink focus:outline-none focus:border-pine"
+                  />
+                </div>
+              </label>
+
+              <label className="block space-y-1">
+                <span className="font-semibold text-ink">Email Address *</span>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-stone-muted absolute left-3 top-2.5" />
+                  <input
+                    id="register-email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    placeholder="priya@example.com"
+                    className="w-full rounded-xl bg-sand border border-hairline pl-9 pr-3 py-2.5 text-ink focus:outline-none focus:border-pine"
+                  />
+                </div>
+              </label>
             </div>
-          </div>
 
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">Account Role</label>
-            <select
-              value={form.role}
-              onChange={(e) => setForm({ ...form, role: e.target.value })}
-              className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-2xl p-3 font-bold focus:outline-none focus:border-teal-500"
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <label className="block space-y-1">
+                <span className="font-semibold text-ink">Phone</span>
+                <div className="relative">
+                  <Phone className="w-4 h-4 text-stone-muted absolute left-3 top-2.5" />
+                  <input
+                    id="register-phone"
+                    name="phone"
+                    type="tel"
+                    autoComplete="tel"
+                    value={form.phone}
+                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    placeholder="+91 98765 43210"
+                    className="w-full rounded-xl bg-sand border border-hairline pl-9 pr-3 py-2.5 text-ink focus:outline-none focus:border-pine"
+                  />
+                </div>
+              </label>
+
+              <label className="block space-y-1">
+                <span className="font-semibold text-ink">Account Type</span>
+                <select
+                  id="register-role"
+                  name="role"
+                  value={form.role}
+                  onChange={(e) => setForm({ ...form, role: e.target.value })}
+                  className="w-full rounded-xl bg-sand border border-hairline px-3 py-2.5 text-ink font-medium focus:outline-none focus:border-pine"
+                >
+                  <option value="USER">Traveler</option>
+                  <option value="GUIDE">Local Guide</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <label className="block space-y-1">
+                <span className="font-semibold text-ink">Password *</span>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-stone-muted absolute left-3 top-2.5" />
+                  <input
+                    id="register-password"
+                    name="password"
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    value={form.password}
+                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                    placeholder="Min. 6 characters"
+                    className="w-full rounded-xl bg-sand border border-hairline pl-9 pr-3 py-2.5 text-ink focus:outline-none focus:border-pine"
+                  />
+                </div>
+              </label>
+
+              <label className="block space-y-1">
+                <span className="font-semibold text-ink">Confirm Password *</span>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-stone-muted absolute left-3 top-2.5" />
+                  <input
+                    id="register-confirm-password"
+                    name="confirmPassword"
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    value={form.confirmPassword}
+                    onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
+                    placeholder="Repeat password"
+                    className="w-full rounded-xl bg-sand border border-hairline pl-9 pr-3 py-2.5 text-ink focus:outline-none focus:border-pine"
+                  />
+                </div>
+              </label>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-3.5 rounded-full bg-terracotta hover:bg-terracotta-hover disabled:opacity-60 text-white text-sm font-semibold transition inline-flex items-center justify-center gap-2 shadow-soft mt-2"
             >
-              <option value="USER">Traveler / User</option>
-              <option value="GUIDE">Verified Local Guide</option>
-            </select>
-          </div>
+              {loading ? 'Creating account…' : 'Create Account'}
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </form>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block font-bold text-slate-700 mb-1">Password *</label>
-              <input
-                type="password"
-                required
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-2xl p-3 font-semibold focus:outline-none focus:border-teal-500"
-              />
-            </div>
-
-            <div>
-              <label className="block font-bold text-slate-700 mb-1">Confirm Password *</label>
-              <input
-                type="password"
-                required
-                value={form.confirmPassword}
-                onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-2xl p-3 font-semibold focus:outline-none focus:border-teal-500"
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-4 bg-gradient-to-r from-teal-500 to-emerald-600 hover:from-teal-600 hover:to-emerald-700 text-white font-bold text-xs rounded-2xl shadow-lg shadow-teal-500/25 transition"
-          >
-            {loading ? 'Creating Account...' : 'Register Account'}
-          </button>
-        </form>
-
-        <p className="text-center text-xs text-slate-500">
-          Already have an account? <Link to="/login" className="text-teal-600 font-bold hover:underline">Sign in</Link>
-        </p>
+          <p className="text-center text-xs text-stone-muted">
+            Already have an account?{' '}
+            <Link to="/login" className="text-pine font-semibold underline hover:text-terracotta">
+              Sign in
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );

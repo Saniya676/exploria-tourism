@@ -5,44 +5,152 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    background-color: #F8F6F1;
+    color: #1E2421;
+    overflow-x: hidden;
+  }
+
+  body {
+    overflow-x: hidden;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Fraunces', Georgia, serif;
+    letter-spacing: -0.02em;
+  }
+
+  /* Crisp WCAG 2.2 keyboard focus indicators */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2.5px solid #D96B43;
+    outline-offset: 2px;
   }
 }
 
-/* Glassmorphism & Modern UI Effects */
-.glass-card {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+/* Editorial Glass & Surface Utilities */
+.glass-nav-light {
+  background: rgba(248, 246, 241, 0.86);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid #E5E2DA;
 }
 
-.glass-nav {
-  background: rgba(15, 23, 42, 0.85);
+.glass-nav-dark {
+  background: rgba(22, 48, 43, 0.72);
   backdrop-filter: blur(16px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(248, 246, 241, 0.12);
 }
 
-.gradient-text {
-  background: linear-gradient(135deg, #0d9488 0%, #2563eb 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+.glass-bar {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(229, 226, 218, 0.9);
 }
 
-.hero-overlay {
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.4) 0%, rgba(15, 23, 42, 0.85) 100%);
+.glass-drawer {
+  background: rgba(248, 246, 241, 0.96);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
 }
 
-/* Scrollbar Styling */
+/* Subtle editorial hairline card */
+.editorial-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E5E2DA;
+  border-radius: 20px;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms ease, border-color 280ms ease;
+}
+
+.editorial-card:hover {
+  border-color: #D0CBC0;
+  box-shadow: 0 20px 44px -22px rgba(22, 48, 43, 0.18);
+}
+
+/* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #F8F6F1;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
+  background: #CFCBC0;
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #9FA69F;
+}
+
+/* Reduced Motion Respect */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Crisp Print / Save as PDF Trip Sheet Rules */
+@media print {
+  header,
+  footer,
+  nav[aria-label="Mobile quick navigation"],
+  .no-print,
+  .leaflet-container {
+    display: none !important;
+  }
+
+  body,
+  html {
+    background: #FFFFFF !important;
+    color: #1E2421 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+
+  body.printing-drawer > #root > div > *:not([role="dialog"]) {
+    display: none !important;
+  }
+
+  body.printing-drawer [role="dialog"] {
+    position: static !important;
+    display: block !important;
+    inset: auto !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  body.printing-drawer [role="dialog"] > div:first-child {
+    display: none !important;
+  }
+
+  .printable-trip-sheet {
+    position: static !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #FFFFFF !important;
+    color: #1E2421 !important;
+  }
+
+  .printable-trip-sheet .print-dark-reset {
+    background: #F8F6F1 !important;
+    color: #1E2421 !important;
+    border: 1px solid #E5E2DA !important;
+  }
 }

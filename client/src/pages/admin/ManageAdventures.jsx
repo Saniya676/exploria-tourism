@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { formatINR } from '../../utils/currency';
 import { adventureService, destinationService } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { Flame, Plus, Trash2 } from 'lucide-react';
 
 export default function ManageAdventures() {
@@ -10,6 +12,7 @@ export default function ManageAdventures() {
   const { showToast } = useToast();
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
   const [form, setForm] = useState({
     destination_id: 1,
     name: '',
@@ -57,13 +60,19 @@ export default function ManageAdventures() {
   }
 
   async function handleDelete(id) {
-    if (!window.confirm('Delete adventure?')) return;
+    setPendingDeleteId(id);
+  }
+
+  async function confirmDelete() {
+    if (!pendingDeleteId) return;
     try {
-      await adventureService.delete(id);
+      await adventureService.delete(pendingDeleteId);
       showToast('Adventure deleted', 'info');
       await fetchData();
     } catch (err) {
       showToast(err.message || 'Delete failed', 'error');
+    } finally {
+      setPendingDeleteId(null);
     }
   }
 
@@ -71,18 +80,18 @@ export default function ManageAdventures() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-black text-white">Manage Adventures & Activities</h1>
-          <p className="text-xs text-slate-400 mt-1">Configure adventure activities linked to destinations.</p>
+          <h1 className="text-2xl font-serif font-semibold text-ink">Manage Adventures & Activities</h1>
+          <p className="text-xs text-stone-muted mt-1">Configure adventure activities linked to destinations.</p>
         </div>
 
-        <button onClick={() => setModalOpen(true)} className="px-4 py-2.5 bg-teal-500 hover:bg-teal-600 text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-1.5">
+        <button onClick={() => setModalOpen(true)} className="px-4 py-2.5 bg-terracotta hover:bg-terracotta-hover text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-1.5">
           <Plus className="w-4 h-4" /> Add Adventure
         </button>
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs text-slate-300">
-          <thead className="bg-slate-800 text-slate-400 uppercase font-bold text-[10px]">
+        <table className="w-full text-left text-xs text-ink/80">
+          <thead className="bg-sand text-stone-muted uppercase font-bold text-[10px]">
             <tr>
               <th className="p-3">Adventure</th>
               <th className="p-3">Category</th>
@@ -91,18 +100,18 @@ export default function ManageAdventures() {
               <th className="p-3">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800">
+          <tbody className="divide-y divide-hairline">
             {adventures.map((a) => (
-              <tr key={a.id} className="hover:bg-slate-800/50">
-                <td className="p-3 font-bold text-white flex items-center gap-3">
+              <tr key={a.id} className="hover:bg-sand">
+                <td className="p-3 font-semibold text-ink flex items-center gap-3">
                   <img src={a.image_url} alt={a.name} className="w-9 h-9 rounded-xl object-cover" />
                   <span>{a.name}</span>
                 </td>
                 <td className="p-3">{a.category}</td>
                 <td className="p-3">{a.difficulty}</td>
-                <td className="p-3 font-bold text-emerald-400">${a.price}</td>
+                <td className="p-3 font-bold text-pine">{formatINR(a.price)}</td>
                 <td className="p-3">
-                  <button onClick={() => handleDelete(a.id)} className="p-1.5 bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-white rounded-lg">
+                  <button onClick={() => handleDelete(a.id)} className="p-1.5 bg-rose-500/10 text-rose-400 hover:bg-rose-500 hover:text-sand rounded-lg">
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </td>
@@ -113,18 +122,18 @@ export default function ManageAdventures() {
       </div>
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 space-y-4 text-white">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="font-bold text-base text-teal-400">Add New Adventure</h3>
+        <div className="fixed inset-0 z-50 bg-sand backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-sand border border-hairline rounded-3xl max-w-lg w-full p-6 space-y-4 text-ink">
+            <div className="flex items-center justify-between border-b border-hairline pb-3">
+              <h3 className="font-bold text-base text-pine">Add New Adventure</h3>
               <button onClick={() => setModalOpen(false)}>✕</button>
             </div>
             <form onSubmit={handleSubmit} className="space-y-3 text-xs">
-              <input type="text" placeholder="Adventure Name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full bg-slate-800 border border-slate-700 p-2.5 rounded-xl text-white" />
-              <select value={form.destination_id} onChange={(e) => setForm({ ...form, destination_id: e.target.value })} className="w-full bg-slate-800 border border-slate-700 p-2.5 rounded-xl text-white">
+              <input type="text" placeholder="Adventure Name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full bg-sand border border-hairline p-2.5 rounded-xl text-ink" />
+              <select value={form.destination_id} onChange={(e) => setForm({ ...form, destination_id: e.target.value })} className="w-full bg-sand border border-hairline p-2.5 rounded-xl text-ink">
                 {destinations.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
               </select>
-              <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full bg-slate-800 border border-slate-700 p-2.5 rounded-xl text-white font-bold">
+              <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full bg-sand border border-hairline p-2.5 rounded-xl text-ink font-bold">
                 <option value="Trekking">Trekking</option>
                 <option value="Scuba Diving">Scuba Diving</option>
                 <option value="Rafting">Rafting</option>
@@ -132,16 +141,25 @@ export default function ManageAdventures() {
                 <option value="Bungee Jumping">Bungee Jumping</option>
                 <option value="Camping">Camping</option>
               </select>
-              <textarea placeholder="Description" required rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full bg-slate-800 border border-slate-700 p-2.5 rounded-xl text-white" />
+              <textarea placeholder="Description" required rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full bg-sand border border-hairline p-2.5 rounded-xl text-ink" />
               <div className="grid grid-cols-2 gap-2">
-                <input type="number" placeholder="Price ($)" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="bg-slate-800 border border-slate-700 p-2.5 rounded-xl text-white" />
-                <input type="text" placeholder="Duration" value={form.duration} onChange={(e) => setForm({ ...form, duration: e.target.value })} className="bg-slate-800 border border-slate-700 p-2.5 rounded-xl text-white" />
+                <input type="number" placeholder="Price ($)" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="bg-sand border border-hairline p-2.5 rounded-xl text-ink" />
+                <input type="text" placeholder="Duration" value={form.duration} onChange={(e) => setForm({ ...form, duration: e.target.value })} className="bg-sand border border-hairline p-2.5 rounded-xl text-ink" />
               </div>
-              <button type="submit" className="w-full py-3 bg-teal-500 font-bold rounded-xl text-white">Create Adventure</button>
+              <button type="submit" className="w-full py-3 bg-terracotta font-bold rounded-xl text-white">Create Adventure</button>
             </form>
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={Boolean(pendingDeleteId)}
+        title="Delete this adventure?"
+        message="This activity will be permanently removed from the catalog."
+        cancelLabel="Keep It"
+        confirmLabel="Yes, Delete"
+        onCancel={() => setPendingDeleteId(null)}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Calendar, DollarSign, Star, Compass } from 'lucide-react';
+import { Calendar, Star, ArrowUpRight } from 'lucide-react';
+import { formatINR } from '../../utils/currency';
 
 export default function DestinationCard({ dest }) {
   const activities = Array.isArray(dest.popular_activities)
@@ -10,68 +11,60 @@ export default function DestinationCard({ dest }) {
     : [];
 
   return (
-    <div className="group bg-white rounded-3xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-300 border border-slate-100 flex flex-col h-full">
-      <div className="relative h-60 overflow-hidden">
+    <article className="group editorial-card overflow-hidden flex flex-col h-full">
+      <div className="relative h-60 overflow-hidden bg-sage">
         <img
           src={dest.image_url}
           alt={dest.name}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          loading="lazy"
+          className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-pine/80 via-pine/20 to-transparent" />
 
-        <div className="absolute top-4 right-4 bg-slate-900/80 backdrop-blur-md px-3 py-1 rounded-full text-xs font-bold text-amber-400 flex items-center gap-1">
-          <Star className="w-3.5 h-3.5 fill-amber-400" />
-          {Number(dest.rating).toFixed(1)}
+        <div className="absolute top-3.5 right-3.5 bg-sand/95 px-2.5 py-1 rounded-full text-xs font-semibold text-ink inline-flex items-center gap-1">
+          <Star className="w-3.5 h-3.5 fill-terracotta text-terracotta" />
+          {Number(dest.rating || 4.8).toFixed(1)}
         </div>
 
-        <div className="absolute bottom-4 left-4 right-4 text-white">
-          <span className="text-[10px] font-bold tracking-widest uppercase text-teal-300 block mb-0.5">
+        <div className="absolute bottom-4 left-4 right-4 text-sand">
+          <span className="text-[11px] font-medium tracking-wider uppercase text-sand/80 block mb-0.5">
             {dest.country_state}
           </span>
-          <h3 className="text-xl font-extrabold">{dest.name}</h3>
+          <h3 className="font-serif text-2xl font-semibold leading-tight">{dest.name}</h3>
         </div>
       </div>
 
-      <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-        <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-          {dest.description}
-        </p>
+      <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+        <div className="space-y-3">
+          <p className="text-sm text-stone-muted line-clamp-2 leading-relaxed">
+            {dest.description}
+          </p>
 
-        <div className="space-y-2 pt-2 border-t border-slate-100">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span className="flex items-center gap-1.5 font-medium">
-              <Calendar className="w-3.5 h-3.5 text-teal-600" />
-              Best Season:
+          <div className="flex items-center justify-between text-xs text-stone-muted pt-2 border-t border-hairline">
+            <span className="inline-flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-pine" />
+              {dest.best_time}
             </span>
-            <span className="font-semibold text-slate-800">{dest.best_time}</span>
+            <span className="font-bold text-pine">{formatINR(dest.estimated_budget)} avg</span>
           </div>
 
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span className="flex items-center gap-1.5 font-medium">
-              <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
-              Avg Budget:
-            </span>
-            <span className="font-bold text-slate-900">${dest.estimated_budget}</span>
+          <div className="flex flex-wrap gap-1.5">
+            {activities.slice(0, 3).map((act, i) => (
+              <span key={i} className="text-[11px] bg-sage text-pine px-2.5 py-1 rounded-full font-medium">
+                {act}
+              </span>
+            ))}
           </div>
-        </div>
-
-        {/* Tags */}
-        <div className="flex flex-wrap gap-1">
-          {activities.slice(0, 3).map((act, i) => (
-            <span key={i} className="text-[10px] bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full font-medium">
-              {act}
-            </span>
-          ))}
         </div>
 
         <Link
           to={`/destinations/${dest.id}`}
-          className="w-full py-2.5 bg-slate-900 hover:bg-teal-600 text-white font-bold text-xs rounded-2xl transition text-center shadow-md flex items-center justify-center gap-2"
+          className="w-full py-2.5 rounded-full bg-pine hover:bg-terracotta text-sand text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5"
         >
-          <Compass className="w-4 h-4" />
-          Explore Destination
+          Explore {dest.name}
+          <ArrowUpRight className="w-3.5 h-3.5" />
         </Link>
       </div>
-    </div>
+    </article>
   );
 }

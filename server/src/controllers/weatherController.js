@@ -2,7 +2,7 @@ import { fetchWeather } from '../services/weatherService.js';
 
 export async function getWeather(req, res, next) {
   try {
-    const { city } = req.query;
+    const { city, date } = req.query;
 
     if (!city) {
       return res.status(400).json({
@@ -11,7 +11,7 @@ export async function getWeather(req, res, next) {
       });
     }
 
-    const weatherData = await fetchWeather(city);
+    const weatherData = await fetchWeather(city, date || '');
     res.json({
       success: true,
       data: weatherData

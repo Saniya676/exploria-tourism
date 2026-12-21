@@ -1,5 +1,7 @@
 import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
+import ErrorBoundary from './components/common/ErrorBoundary';
 
 // Layouts
 import MainLayout from './layouts/MainLayout';
@@ -21,6 +23,7 @@ import Contact from './pages/public/Contact';
 import FAQ from './pages/public/FAQ';
 import Login from './pages/public/Login';
 import Register from './pages/public/Register';
+import NotFound from './pages/public/NotFound';
 
 // User Dashboard Pages
 import UserDashboard from './pages/user/UserDashboard';
@@ -51,7 +54,9 @@ import Analytics from './pages/admin/Analytics';
 
 export default function App() {
   return (
-    <Routes>
+    <ErrorBoundary>
+      <MotionConfig reducedMotion="user">
+        <Routes>
       {/* Public Pages */}
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
@@ -70,6 +75,7 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/favorites" element={<FavoritesPage />} />
+        <Route path="/saved" element={<FavoritesPage />} />
       </Route>
 
       {/* User Dashboard Routes */}
@@ -104,8 +110,12 @@ export default function App() {
         <Route path="/admin/reviews" element={<ManageReviews />} />
       </Route>
 
-      {/* Catch-all Fallback */}
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+          {/* Catch-all 404 Page */}
+          <Route element={<MainLayout />}>
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
+      </MotionConfig>
+    </ErrorBoundary>
   );
 }

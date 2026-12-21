@@ -7,25 +7,42 @@ export default {
   theme: {
     extend: {
       colors: {
-        brand: {
-          50: '#f0fdfa',
-          100: '#ccfbf1',
-          200: '#99f6e4',
-          500: '#14b8a6',
-          600: '#0d9488',
-          700: '#0f766e',
-          800: '#115e59',
-          900: '#134e4a',
+        sand: '#F8F6F1',
+        pine: {
+          DEFAULT: '#16302B',
+          deep: '#102420',
+          soft: '#1F403A',
+          muted: '#2C524B',
         },
-        navy: {
-          800: '#0f172a',
-          900: '#020617',
-        }
+        terracotta: {
+          DEFAULT: '#D96B43',
+          hover: '#C45A34',
+          soft: '#F7E7E0',
+        },
+        sage: {
+          DEFAULT: '#E8EFEA',
+          deep: '#D4E2D8',
+        },
+        ink: '#1E2421',
+        stone: {
+          muted: '#5F6B66',
+        },
+        hairline: '#E5E2DA',
       },
       fontFamily: {
-        sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
-      }
+        serif: ['Fraunces', 'Georgia', 'serif'],
+        sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+      },
+      borderRadius: {
+        editorial: '24px',
+        card: '20px',
+      },
+      boxShadow: {
+        soft: '0 8px 30px -12px rgba(22, 48, 43, 0.08)',
+        elevated: '0 20px 50px -20px rgba(22, 48, 43, 0.16)',
+        glass: '0 12px 40px -12px rgba(16, 36, 32, 0.28)',
+      },
     },
   },
   plugins: [],
-}
+};

@@ -3,7 +3,11 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { packageService, bookingService, reviewService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useUI } from '../../context/UIContext';
+import { useSaved } from '../../context/SavedContext';
 import GuideCard from '../../components/cards/GuideCard';
+import Breadcrumbs from '../../components/common/Breadcrumbs';
+import { formatINR, formatINRHourly, toINR } from '../../utils/currency';
 import {
   Clock,
   MapPin,
@@ -17,7 +21,8 @@ import {
   MessageSquare,
   ArrowLeft,
   Sparkles,
-  Heart
+  Heart,
+  Printer
 } from 'lucide-react';
 
 export default function PackageDetails() {
@@ -25,6 +30,8 @@ export default function PackageDetails() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { showToast } = useToast();
+  const { registerOverlay } = useUI();
+  const { isSaved, toggleFavorite } = useSaved();
 
   const [pkg, setPkg] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -46,6 +53,20 @@ export default function PackageDetails() {
     fetchPackageDetails();
   }, [id]);
 
+  // Escape key closes checkout modal and hides mobile bottom bar
+  useEffect(() => {
+    if (!bookingModalOpen) return;
+    const release = registerOverlay();
+    const onKey = (e) => {
+      if (e.key === 'Escape') setBookingModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      release();
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [bookingModalOpen, registerOverlay]);
+
   async function fetchPackageDetails() {
     try {
       setLoading(true);
@@ -60,7 +81,9 @@ export default function PackageDetails() {
     }
   }
 
-  const totalAmount = pkg ? Number(pkg.price) * Number(travelersCount) : 0;
+  const saved = pkg ? isSaved(pkg.id) : false;
+  const unitPriceINR = pkg ? toINR(pkg.price) : 0;
+  const totalAmountINR = unitPriceINR * Number(travelersCount);
 
   async function handleConfirmBooking(e) {
     e.preventDefault();
@@ -139,11 +162,18 @@ export default function PackageDetails() {
   return (
     <div className="pb-20 space-y-12">
       {/* Header */}
-      <div className="bg-slate-900 text-white pt-8 pb-16">
+      <div className="bg-pine text-sand pt-8 pb-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          <Link to="/packages" className="inline-flex items-center gap-2 text-xs font-bold text-slate-400 hover:text-white transition">
-            <ArrowLeft className="w-4 h-4" /> Back to Packages
-          </Link>
+          <Breadcrumbs
+            dark
+            backTo="/packages"
+            backLabel="Back to Packages"
+            items={[
+              { label: 'Home', to: '/' },
+              { label: 'Packages', to: '/packages' },
+              { label: pkg.destination_name || pkg.title },
+            ]}
+          />
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
             <div className="lg:col-span-8 space-y-4">
@@ -168,15 +198,40 @@ export default function PackageDetails() {
             <div className="lg:col-span-4 bg-slate-800/80 p-6 rounded-3xl border border-slate-700/80 space-y-4 text-center">
               <div>
                 <span className="text-[10px] uppercase font-bold text-slate-400">Total Price Per Person</span>
-                <div className="text-4xl font-black text-white mt-0.5">${pkg.price}</div>
+                <div className="text-4xl font-bold text-sand mt-0.5">{formatINR(pkg.price)}</div>
               </div>
 
               <button
+                type="button"
                 onClick={() => setBookingModalOpen(true)}
-                className="w-full py-4 bg-gradient-to-r from-teal-500 to-emerald-600 hover:from-teal-600 hover:to-emerald-700 text-white font-bold text-sm rounded-2xl shadow-xl shadow-teal-500/25 transition"
+                className="no-print w-full min-h-[48px] py-3.5 bg-terracotta hover:bg-terracotta-hover text-white font-semibold text-sm rounded-full shadow-xl transition"
               >
                 Book This Package
               </button>
+
+              <div className="no-print grid grid-cols-2 gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => toggleFavorite(pkg.id, pkg)}
+                  aria-pressed={saved}
+                  className={`min-h-[42px] px-3 rounded-full border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition ${
+                    saved
+                      ? 'bg-terracotta/25 border-terracotta text-sand'
+                      : 'bg-sand/10 border-sand/25 text-sand hover:bg-sand/20'
+                  }`}
+                >
+                  <Heart className={`w-4 h-4 ${saved ? 'fill-terracotta text-terracotta' : ''}`} />
+                  {saved ? 'Saved' : 'Save Trip'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="min-h-[42px] px-3 rounded-full border border-sand/25 bg-sand/10 hover:bg-sand/20 text-sand text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition"
+                >
+                  <Printer className="w-4 h-4" />
+                  Print / Save Plan
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -287,7 +342,7 @@ export default function PackageDetails() {
             </div>
 
             {/* Post Review Form */}
-            <form onSubmit={handleReviewSubmit} className="pt-4 border-t border-slate-100 space-y-3">
+            <form onSubmit={handleReviewSubmit} className="no-print pt-4 border-t border-slate-100 space-y-3">
               <h3 className="font-bold text-sm text-slate-900">Write a Review</h3>
               <div className="flex items-center gap-2">
                 <span className="text-xs text-slate-600 font-semibold">Your Rating:</span>
@@ -320,7 +375,7 @@ export default function PackageDetails() {
         </div>
 
         {/* Right Column: Booking Sidebar Widget & Available Guides */}
-        <div className="lg:col-span-4 space-y-6">
+        <div className="no-print lg:col-span-4 space-y-6">
           <div className="bg-white p-6 rounded-3xl shadow-lg border border-slate-100 space-y-4 sticky top-24">
             <h3 className="text-lg font-bold text-slate-900">Book Package</h3>
 
@@ -357,7 +412,7 @@ export default function PackageDetails() {
                   >
                     <option value="">No Guide (Self Guided)</option>
                     {pkg.guides.map((g) => (
-                      <option key={g.id} value={g.id}>{g.name} (${g.hourly_rate}/hr)</option>
+                      <option key={g.id} value={g.id}>{g.name} ({formatINRHourly(g.hourly_rate)}/hr)</option>
                     ))}
                   </select>
                 </div>
@@ -366,7 +421,7 @@ export default function PackageDetails() {
 
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
               <span className="text-xs text-slate-500 font-semibold">Total Dynamic Amount:</span>
-              <span className="text-2xl font-black text-slate-900">${totalAmount}</span>
+              <span className="text-2xl font-bold text-pine">{formatINR(totalAmountINR, { convertFromBase: false })}</span>
             </div>
 
             <button
@@ -388,14 +443,14 @@ export default function PackageDetails() {
               <h3 className="text-lg font-bold flex items-center gap-2 text-teal-400">
                 <CreditCard className="w-5 h-5" /> Demo Test Payment Checkout
               </h3>
-              <button onClick={() => setBookingModalOpen(false)} className="text-slate-400 hover:text-white p-1">✕</button>
+              <button type="button" aria-label="Close checkout dialog" onClick={() => setBookingModalOpen(false)} className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-400 hover:text-white hover:bg-white/10">✕</button>
             </div>
 
             <div className="bg-slate-800/80 p-4 rounded-2xl border border-slate-700 space-y-2 text-xs">
               <p><strong>Package:</strong> {pkg.title}</p>
               <p><strong>Departure Date:</strong> {travelDate}</p>
               <p><strong>Travelers:</strong> {travelersCount} Person(s)</p>
-              <p className="text-teal-300 font-bold text-base pt-1">Total Payable: ${totalAmount}</p>
+              <p className="text-terracotta font-bold text-base pt-1">Total Payable: {formatINR(totalAmountINR, { convertFromBase: false })}</p>
             </div>
 
             <div className="space-y-3 text-xs">

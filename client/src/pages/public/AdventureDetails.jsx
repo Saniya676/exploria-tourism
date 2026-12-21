@@ -3,6 +3,8 @@ import { useParams, Link } from 'react-router-dom';
 import { adventureService } from '../../services/api';
 import PackageCard from '../../components/cards/PackageCard';
 import GuideCard from '../../components/cards/GuideCard';
+import Breadcrumbs from '../../components/common/Breadcrumbs';
+import { formatINR } from '../../utils/currency';
 import { Flame, Clock, MapPin, ShieldCheck, Wrench, ArrowLeft, Sparkles } from 'lucide-react';
 
 export default function AdventureDetails() {
@@ -50,10 +52,17 @@ export default function AdventureDetails() {
         <img src={adv.image_url} alt={adv.name} className="w-full h-full object-cover filter brightness-75" />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
 
-        <div className="absolute top-6 left-6 z-10">
-          <Link to="/adventures" className="px-4 py-2 bg-slate-900/80 hover:bg-slate-800 backdrop-blur-md rounded-full text-xs font-bold text-white flex items-center gap-2 border border-slate-700">
-            <ArrowLeft className="w-4 h-4" /> All Adventures
-          </Link>
+        <div className="absolute top-6 left-6 right-6 max-w-7xl mx-auto z-10">
+          <Breadcrumbs
+            dark
+            backTo="/adventures"
+            backLabel="All Adventures"
+            items={[
+              { label: 'Home', to: '/' },
+              { label: 'Adventures', to: '/adventures' },
+              { label: adv.name },
+            ]}
+          />
         </div>
 
         <div className="absolute bottom-8 left-6 right-6 max-w-7xl mx-auto flex flex-col md:flex-row md:items-end justify-between gap-6 z-10">
@@ -71,7 +80,7 @@ export default function AdventureDetails() {
 
           <div className="bg-slate-900/90 border border-slate-700 p-4 rounded-2xl text-center">
             <span className="text-[10px] uppercase font-bold text-slate-400">Activity Fee</span>
-            <div className="text-3xl font-extrabold text-white">${adv.price}</div>
+            <div className="text-3xl font-bold text-sand">{formatINR(adv.price)}</div>
           </div>
         </div>
       </div>
